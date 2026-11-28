@@ -1,19 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { check } from "./helpers";
+import { check, LOCAL, nickname } from "./helpers";
 
 /**
  * The desktop app's mode (ADR-0036), on the production server playwright.config.ts starts with
  * EDDY_LOCAL_MODE=1: profiles in place of email sign-in, an optional PIN, the desktop privacy
- * notice, lessons with no typed chat, and the online-only pages switched off. No email is sent and no invite is used.
+ * notice, lessons with no typed chat, and the online-only pages switched off. No email is sent
+ * and no invite is used. The learning journey and the keyboard journey are in their own files.
  */
-const LOCAL = "http://localhost:3303";
 const PIN = "2468";
-
-function nickname(): string {
-  // Unique per test run and browser: every project shares one database.
-  return `Sam ${Math.random().toString(36).slice(2, 8)}`;
-}
 
 test("an under-13 is stopped kindly and no profile is made", async ({ page }, info) => {
   await page.goto(`${LOCAL}/profiles/new`);

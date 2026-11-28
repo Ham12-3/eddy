@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 
 import { Page } from "@/components/Page";
+import { RetryWhenReady } from "@/components/RetryWhenReady";
 import { apiClientFor } from "@/lib/api";
 import { LOCAL_CALLER } from "@/lib/local-profile";
 
@@ -28,11 +29,11 @@ export default async function ProfilesPage() {
   if (list === null) {
     return (
       <Page title="Eddy is still starting">
-        {/* Tries again by itself every few seconds, with or without JavaScript. */}
-        <meta httpEquiv="refresh" content="4" />
+        {/* Checks again by itself every few seconds; the link below does it without JavaScript. */}
+        <RetryWhenReady />
         <Feedback kind="info" title="Not ready yet">
           Eddy could not read the profiles on this computer. It may still be starting up, and this
-          page will try again in a few seconds.
+          page will check again every few seconds.
         </Feedback>
         <p className="m-0 mt-6">
           <NextLink href="/profiles" className={buttonClassName("secondary")}>

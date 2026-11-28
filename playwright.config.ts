@@ -68,11 +68,34 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport, ...mode },
     })),
   ),
+  // Playwright starts these one after another, each once the one before answers.
   webServer: [
     {
-      // Its own eddy_e2e database, created, migrated and seeded first: the admin pages read the
-      // seeded curriculum, and the developer's eddy database is never touched.
-      command: `uv run --package eddy-api python -m eddy_api.db.local && pnpm db:migrate && pnpm db:seed && uv run --package eddy-api python -m eddy_api.invites ${E2E_INVITE} --cohort e2e --uses 5000 && uv run --package eddy-api uvicorn eddy_api.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      // The API in the desktop app's mode (ADR-0036), started first because it makes the
+      // database: its own eddy_e2e database, created, migrated and seeded, so the developer's
+      // eddy database is never touched. Its profile routes exist, and no Redis is used (limits
+      // are counted in the process, as in the desktop app).
+      command: `uv run --package eddy-api python -m eddy_api.db.local && pnpm db:migrate && pnpm db:seed && uv run --package eddy-api uvicorn eddy_api.main:app --host 127.0.0.1 --port ${LOCAL_API_PORT}`,
+      url: `http://127.0.0.1:${LOCAL_API_PORT}/health`,
+      env: withEnv({
+        SERVICE_TOKEN_PUBLIC_KEY_B64: b64(publicKey),
+        DATABASE_URL: E2E_DATABASE_URL,
+        RUNTIME_DATABASE_URL: E2E_RUNTIME_DATABASE_URL,
+        MATHS_CORE_BASE_URL: `http://127.0.0.1:${MATHS_PORT}`,
+        MATHS_CORE_SERVICE_TOKEN: mathsToken,
+        EDDY_ENVIRONMENT: "test",
+        ANTHROPIC_API_KEY: "",
+        EDDY_LOCAL_MODE: "1",
+        REDIS_URL: "",
+        // Every parallel E2E browser makes its own profiles in the one database.
+        LOCAL_PROFILE_LIMIT: "100000",
+      }),
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // The online API, on the same database: the invite every E2E sign-up uses, then the API.
+      command: `uv run --package eddy-api python -m eddy_api.invites ${E2E_INVITE} --cohort e2e --uses 5000 && uv run --package eddy-api uvicorn eddy_api.main:app --host 127.0.0.1 --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/health`,
       env: withEnv({
         SERVICE_TOKEN_PUBLIC_KEY_B64: b64(publicKey),
@@ -88,7 +111,7 @@ export default defineConfig({
         SIGNUP_LIMIT_SCALE: "100",
       }),
       reuseExistingServer: false,
-      timeout: 180_000,
+      timeout: 120_000,
     },
     {
       command: `uv run --package eddy-maths-core uvicorn eddy_maths_core.main:app --host 127.0.0.1 --port ${MATHS_PORT}`,
@@ -122,28 +145,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      // A second API on the same eddy_e2e database, in local mode: its profile routes exist,
-      // and no Redis is used (limits are counted in the process, as in the desktop app).
-      command: `uv run --package eddy-api uvicorn eddy_api.main:app --host 127.0.0.1 --port ${LOCAL_API_PORT}`,
-      url: `http://127.0.0.1:${LOCAL_API_PORT}/health`,
-      env: withEnv({
-        SERVICE_TOKEN_PUBLIC_KEY_B64: b64(publicKey),
-        DATABASE_URL: E2E_DATABASE_URL,
-        RUNTIME_DATABASE_URL: E2E_RUNTIME_DATABASE_URL,
-        MATHS_CORE_BASE_URL: `http://127.0.0.1:${MATHS_PORT}`,
-        MATHS_CORE_SERVICE_TOKEN: mathsToken,
-        EDDY_ENVIRONMENT: "test",
-        ANTHROPIC_API_KEY: "",
-        EDDY_LOCAL_MODE: "1",
-        REDIS_URL: "",
-        // Every parallel E2E browser makes its own profiles in the one database.
-        LOCAL_PROFILE_LIMIT: "100000",
-      }),
-      reuseExistingServer: false,
-      timeout: 120_000,
-    },
-    {
-      // The same production build in local mode (e2e/desktop.spec.ts).
+      // The same production build in local mode (e2e/desktop*.spec.ts).
       command: `pnpm --filter @eddy/web exec next start --hostname 127.0.0.1 --port ${LOCAL_WEB_PORT}`,
       url: `http://127.0.0.1:${LOCAL_WEB_PORT}`,
       env: withEnv({

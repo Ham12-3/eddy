@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Desktop app, phase 4: every journey tested in the desktop app (28 November 2026)
+
+Added:
+
+- `e2e/desktop-learning.spec.ts`: the starter questions, today's plan, a lesson marked by maths-core, review and progress, in the desktop app's mode. Until now only the online journey, through email sign-in, reached these pages.
+- `e2e/desktop-keyboard.spec.ts`: the desktop app's core journey by keyboard alone, from making a profile to a hint in a lesson and switching profile.
+- An axe check of the pages a person sees with no profile open: the picker, "For parents and carers", the privacy notices and the concern page.
+
+Changed:
+
+- The E2E database is made by the desktop app's API server, which now starts first, so the desktop tests no longer depend on the online server.
+
+Fixed:
+
+- While Eddy is still starting, the profile picker no longer reloads the whole page every 4 seconds (a timed refresh, which axe rates critical: WCAG 2.2.1). It now checks again quietly and changes in place; the "Try again" link does the same without JavaScript.
+
 ### Desktop app, phase 4: a parent or carer on the same computer (27 November 2026)
 
 Added:
