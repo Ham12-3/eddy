@@ -13,10 +13,16 @@ export const metadata: Metadata = { title: "Choose a profile" };
 // The profiles on this computer, as they are now.
 export const dynamic = "force-dynamic";
 
-async function profiles(): Promise<PickerProfile[] | null> {
+/** The profiles, null while the API cannot be reached, or "not-local" when it is set up wrong. */
+async function profiles(): Promise<PickerProfile[] | null | "not-local"> {
   try {
     const api = await apiClientFor(LOCAL_CALLER);
-    const { data } = await api.GET("/v1/local/profiles", { signal: AbortSignal.timeout(15_000) });
+    const { data, response } = await api.GET("/v1/local/profiles", {
+      signal: AbortSignal.timeout(15_000),
+    });
+    // The API answers, but has no profiles at all: it is not running in local mode. The desktop
+    // app always runs it so; this is a development checkout with old settings.
+    if (response.status === 404) return "not-local";
     return data ?? null;
   } catch {
     return null;
@@ -26,6 +32,16 @@ async function profiles(): Promise<PickerProfile[] | null> {
 /** The desktop app's front door (ADR-0036): pick your profile, or make one. */
 export default async function ProfilesPage() {
   const list = await profiles();
+  if (list === "not-local") {
+    return (
+      <Page title="Eddy is not set up">
+        <Feedback kind="info" title="The profiles cannot be reached">
+          Eddy&apos;s API is running without its desktop settings, so it has no profiles. For a
+          development checkout, run pnpm keys:dev and start Eddy again.
+        </Feedback>
+      </Page>
+    );
+  }
   if (list === null) {
     return (
       <Page title="Eddy is still starting">

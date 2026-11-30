@@ -3,51 +3,43 @@ import NextLink from "next/link";
 
 import { SignOutButton } from "./SignOutButton";
 
-const NAV = {
-  student: [
-    { href: "/home", label: "Today" },
-    { href: "/review", label: "Review" },
-    { href: "/progress", label: "Progress" },
-    { href: "/settings", label: "Settings" },
-  ],
-  parent: [
-    { href: "/parent", label: "Your children" },
-    { href: "/parent/account", label: "Your account" },
-  ],
-} as const;
+const NAV = [
+  { href: "/home", label: "Today" },
+  { href: "/review", label: "Review" },
+  { href: "/progress", label: "Progress" },
+  { href: "/settings", label: "Settings" },
+] as const;
 
 /**
- * The wordmark and the places a signed-in person goes. While a parent can see a student's
- * progress, the student always sees so, with a way to see what the parent sees (SPEC.md 4.4).
- * In the desktop app that is while the student shares it with whoever is at the computer.
+ * The wordmark and, with a profile open, the places a student goes, the profile's name and the
+ * way back to the picker. While the student shares their progress with whoever is at the
+ * computer, every page says so, with a way to see exactly what is shown (ADR-0036).
  */
 export function SiteHeader({
-  role,
-  parentVisible,
-  local = false,
+  open,
+  shared,
   name = null,
 }: {
-  role: "student" | "parent" | null;
-  parentVisible: boolean;
-  /** The desktop app (ADR-0036): profiles in place of sign-in. */
-  local?: boolean;
-  /** The open profile's nickname, in the desktop app. */
+  /** Whether a profile is open. */
+  open: boolean;
+  /** Whether the open profile shares its progress on this computer. */
+  shared: boolean;
+  /** The open profile's nickname. */
   name?: string | null;
 }) {
-  const nav = role ? NAV[role] : [];
   return (
     <header className="border-b border-rule">
       <div className="px-4 py-3 md:px-8">
         <div className="flex max-w-[68ch] flex-wrap items-center justify-between gap-x-6 gap-y-2 md:ml-[10vw]">
           <NextLink
-            href={role === "parent" ? "/parent" : role ? "/home" : "/"}
+            href={open ? "/home" : "/profiles"}
             className="inline-flex min-h-11 items-center font-display text-h4 font-semibold text-ink no-underline"
           >
             Eddy
           </NextLink>
-          {role ? (
+          {open ? (
             <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 gap-y-1">
-              {nav.map((item) => (
+              {NAV.map((item) => (
                 <NextLink
                   key={item.href}
                   href={item.href}
@@ -56,30 +48,21 @@ export function SiteHeader({
                   {item.label}
                 </NextLink>
               ))}
-              {local && name ? (
+              {name ? (
                 <span className="inline-flex min-h-11 items-center text-ink-muted">{name}</span>
               ) : null}
-              <SignOutButton local={local} />
+              <SignOutButton />
             </nav>
-          ) : local ? null : (
-            <NextLink
-              href="/sign-in"
-              className={`${linkClassName} inline-flex min-h-11 items-center`}
-            >
-              Sign in
-            </NextLink>
-          )}
+          ) : null}
         </div>
       </div>
-      {role === "student" && parentVisible ? (
+      {open && shared ? (
         <p
           role="note"
           className="m-0 border-t border-rule bg-paper-raised px-4 text-caption md:px-8"
         >
           <span className="md:ml-[10vw]">
-            {local
-              ? "Your progress is shared with people using this computer."
-              : "Your parent can see your progress."}{" "}
+            Your progress is shared with people using this computer.{" "}
             <NextLink
               href="/settings/parent-view"
               className={`${linkClassName} inline-flex min-h-11 items-center`}

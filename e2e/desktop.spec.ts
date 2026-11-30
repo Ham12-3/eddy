@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 import { check, LOCAL, nickname } from "./helpers";
 
 /**
- * The desktop app's mode (ADR-0036), on the production server playwright.config.ts starts with
- * EDDY_LOCAL_MODE=1: profiles in place of email sign-in, an optional PIN, the desktop privacy
- * notice, lessons with no typed chat, and the online-only pages switched off. No email is sent
- * and no invite is used. The learning journey and the keyboard journey are in their own files.
+ * The desktop app (ADR-0036), on the production build playwright.config.ts starts: profiles in
+ * place of sign-in, an optional PIN, the desktop privacy notice, lessons with no typed chat, and
+ * no email, invite or parent account. The learning journey and the keyboard journey are in their
+ * own files.
  */
 const PIN = "2468";
 
@@ -96,13 +96,10 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await page.getByRole("button", { name: "Open my profile" }).click();
   await expect(page.getByRole("heading", { name: "Set up Eddy" })).toBeVisible();
 
-  // The online-only pages are off: a visit goes to the start, anything else is a 404.
-  for (const path of ["/sign-in", "/join", "/parent", "/check-your-email"]) {
-    await page.goto(`${LOCAL}${path}`);
-    await expect(page, path).toHaveURL(/\/welcome\/set-up$/);
+  // There is no email sign-in, sign-up or parent account: those addresses do not exist.
+  for (const path of ["/sign-in", "/join", "/parent", "/check-your-email", "/api/auth/session"]) {
+    expect((await page.request.get(`${LOCAL}${path}`)).status(), path).toBe(404);
   }
-  expect((await page.request.get(`${LOCAL}/api/auth/session`)).status()).toBe(404);
-  expect((await page.request.post(`${LOCAL}/sign-in`, { data: "" })).status()).toBe(404);
   // A request addressed to any other name is refused: a web page cannot pose as Eddy's origin.
   const rebound = await page.request.get(`${LOCAL}/profiles`, {
     headers: { host: "attacker.example:3303" },
@@ -153,6 +150,18 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByRole("heading", { name: "Safety records" })).toHaveCount(0);
   await expect(page.getByText("local.invalid")).toHaveCount(0);
   await check(page, "desktop-my-data", info.project.name);
+  // The same as a file: a JSON attachment about this profile, and never its PIN.
+  const download = await page.request.get(`${LOCAL}/settings/my-data/download`);
+  expect(download.status()).toBe(200);
+  expect(download.headers()["content-disposition"]).toContain('filename="eddy-my-data.json"');
+  const exported = (await download.json()) as {
+    account: { name?: string; email?: string };
+    profile: { pin_set?: boolean };
+  };
+  expect(exported.account.name).toBe(name);
+  expect(exported.account.email).toBeUndefined();
+  expect(exported.profile.pin_set).toBe(true);
+  expect(JSON.stringify(exported)).not.toContain(PIN);
 
   // Settings has no parent accounts. A student can share a progress summary with whoever is
   // at this computer instead, and nothing is shared until they say so.
@@ -224,8 +233,10 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByText("Your progress is not shared.")).toBeVisible();
   await expect(page.getByRole("note")).toHaveCount(0);
 
-  // Deleting the profile takes it off the picker.
+  // Deleting the profile takes it off the picker, and it stops working at once: even its old
+  // cookie, put back, opens nothing.
   await page.goto(`${LOCAL}/settings`);
+  const opened = await page.context().cookies();
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
   await page.getByRole("button", { name: "Delete this profile" }).click();
   await expect(page.getByRole("heading", { name: "That profile is deleted" })).toBeVisible();
@@ -233,13 +244,17 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await page.getByRole("link", { name: "Back to the profiles" }).click();
   await expect(page).toHaveURL(/\/profiles$/);
   await expect(page.getByText(name)).toHaveCount(0);
+  await page.context().addCookies(opened);
+  await page.goto(`${LOCAL}/home`);
+  await expect(page).toHaveURL(/\/profiles$/);
 });
 
-test("the profile pages do not exist online", async ({ request }) => {
-  for (const path of ["/profiles", "/profiles/new", "/profiles/stop", "/profiles/parents"]) {
-    for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
-      const response = await request.get(path, { headers });
-      expect(response.status(), path).toBe(404);
-    }
-  }
+test("responses carry the baseline security headers", async ({ request }) => {
+  const response = await request.get(`${LOCAL}/profiles`);
+  const headers = response.headers();
+
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["permissions-policy"]).toContain("geolocation=()");
+  expect(headers["x-powered-by"]).toBeUndefined();
 });

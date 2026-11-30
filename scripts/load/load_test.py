@@ -8,7 +8,9 @@ and the curriculum. No Claude calls (no key is given), so it costs nothing.
     uv run --package eddy-api python scripts/load/load_test.py [--concurrency 20] [--duration 30]
 
 Reports p50, p95 and the worst time per route, errors and requests per second, and writes
-e2e-artifacts/load/report.json. Postgres, Redis and Mailpit must be running (docker compose).
+e2e-artifacts/load/report.json. Postgres and Redis must be running (docker compose). It signs
+students up by email, so its API runs outside local mode whatever services/api/.env says; it
+goes when the online routes are removed (ADR-0036).
 k6 is not installed on the dev machine, so this script stands in for it; the report has the
 same numbers k6 would give for these routes.
 """
@@ -177,6 +179,8 @@ async def main(argv: list[str]) -> int:
         "EDDY_ENVIRONMENT": "test",
         "ANTHROPIC_API_KEY": "",
         "SIGNUP_LIMIT_SCALE": "100",
+        # It signs students up by email, which only an API outside local mode allows.
+        "EDDY_LOCAL_MODE": "0",
     }
     uv = ["uv", "run", "--package"]
     for step in (["eddy_api.db.local"], ["eddy_api.invites", INVITE, "--uses", "100000"]):

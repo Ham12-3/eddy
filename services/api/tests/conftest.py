@@ -18,6 +18,13 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from eddy_api.config import Settings
+
+# The tests never read the developer's services/api/.env, as in CI where there is none: a
+# setting written there for local development (EDDY_LOCAL_MODE, say) must not change what a test
+# checks. Each test states the settings it needs.
+Settings.model_config["env_file"] = None
+
 API_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = API_DIR.parents[1]
 ADMIN_URL = os.environ.get(

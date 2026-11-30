@@ -1,5 +1,8 @@
 # Eddy: product and technical specification
 
+> **Eddy is now a desktop app (ADR-0036, 25 November 2026).** It runs on one Windows computer with no internet. Where this specification describes the hosted service, ADR-0036 wins until this document is rewritten: there is no email sign-in, invite or parent account (students open a profile from a picker, and a parent or carer sees a summary on the same computer if the student shares it), no hosting, no email, no Claude calls in the shipped app, and the concern page shows who to contact because Eddy cannot pass a report on.
+
+
 Status: **approved** (v0.1, approved 3 November 2026)
 Owner: Abdulhamid
 

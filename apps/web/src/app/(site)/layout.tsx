@@ -2,12 +2,11 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { isLocalMode } from "@/lib/local-mode";
-import { signedInRole, signedInStudent } from "@/lib/session";
+import { signedInStudent } from "@/lib/session";
 
 /** Every student-facing page: a skip link, the header, the page, and the footer. */
 export default async function SiteLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const [student, role] = await Promise.all([signedInStudent(), signedInRole()]);
+  const student = await signedInStudent();
   return (
     <>
       <a
@@ -16,16 +15,15 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
       >
         Skip to content
       </a>
-      {/* Layouts do not re-render on client navigation, so the nav shows whenever a student is
-          signed in; each page sends anyone mid-onboarding to their next step. */}
+      {/* Layouts do not re-render on client navigation, so the nav shows whenever a profile is
+          open; each page sends anyone mid-onboarding to their next step. */}
       <SiteHeader
-        role={student ? "student" : role === "parent" ? "parent" : null}
-        parentVisible={student?.me.parent_visible ?? false}
-        local={isLocalMode()}
+        open={student !== null}
+        shared={student?.me.parent_visible ?? false}
         name={student?.me.name ?? null}
       />
       {children}
-      <SiteFooter local={isLocalMode()} />
+      <SiteFooter />
     </>
   );
 }

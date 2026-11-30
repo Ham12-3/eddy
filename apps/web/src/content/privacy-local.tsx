@@ -3,7 +3,7 @@
  * full one. Eddy on a computer keeps everything on that computer and sends nothing anywhere, so
  * these say something different from the online notices in `privacy.tsx`. Both are drafts until
  * legal review (SPEC.md section 16.2), and say only what Eddy actually does today. Raise
- * LOCAL_PRIVACY_NOTICE_VERSION in src/lib/notices.ts whenever the meaning changes.
+ * PRIVACY_NOTICE_VERSION in src/lib/notices.ts whenever the meaning changes.
  *
  * The desktop app ships with typed chat off: a student answers questions and asks for hints, and
  * never types a message to the tutor. So there is no AI model at work, nothing typed is stored,

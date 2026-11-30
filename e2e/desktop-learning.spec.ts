@@ -82,6 +82,8 @@ test("a student answers starter questions, takes a lesson, then sees review and 
 });
 
 test("the desktop app's pages with no profile open pass axe", async ({ page }, info) => {
+  // Five pages, each scanned; the picker lists every profile the test database has kept.
+  test.setTimeout(180_000);
   for (const [path, name] of [
     ["/profiles", "desktop-public-picker"],
     ["/profiles/parents", "desktop-public-parents"],
