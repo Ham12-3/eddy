@@ -10,7 +10,7 @@ Adaptive GCSE Maths tutor that explains a student's own mistake with a short ani
 | Local secrets (first run) | `pnpm keys:dev` (writes git-ignored .env files) |
 | Run everything | `pnpm dev` (docker compose, migrate, seed, then web :3300, api :8300, maths-core :8310, scene-check :8320, the worker) |
 | Database | `pnpm db:local` (creates the database, lets the runtime role log in), `pnpm db:migrate`, `pnpm db:seed` (`--dry-run --verbose` shows the diff) |
-| Jobs | `python -m eddy_api.jobs purge\|all` (privacy purges). `invites` and `jobs alerts` belong to the online service and do nothing in local mode; they go with the online routes |
+| Jobs | `python -m eddy_api.jobs purge\|erase\|all` (privacy purges and erasures; the worker runs them every 15 minutes) |
 | Curriculum YAML | `pnpm curriculum:check` (schemas and cross-file checks, no database) |
 | Maths core | `pnpm evals` (golden set, 100%), `pnpm maths:coverage` (85% or more), `pnpm maths:bench` (p95 under 150 ms) |
 | Learner model | `pnpm learner:coverage` (85% or more), `pnpm learner:report` (the synthetic-student numbers behind ADR-0026) |
@@ -29,7 +29,7 @@ Adaptive GCSE Maths tutor that explains a student's own mistake with a short ani
 | Hook tests | `node --test ".claude/hooks/*.test.mjs"` |
 | Format | `pnpm format` |
 
-Local services (`docker compose up -d --wait`): Postgres 127.0.0.1:5442 (eddy/eddy), Redis :6390, S3Mock :9590 (bucket `eddy-assets`), ElasticMQ (SQS) :9324.
+Local services (`docker compose up -d --wait`): Postgres 127.0.0.1:5442 (eddy/eddy), S3Mock :9590 (bucket `eddy-assets`), ElasticMQ (SQS) :9324.
 
 ## Gotchas
 
@@ -49,7 +49,7 @@ Local services (`docker compose up -d --wait`): Postgres 127.0.0.1:5442 (eddy/ed
 - Routes in services/api name their accepted roles with `require_roles(...)`.
 - `next dev` would write an `AGENTS.md`; `agentRules: false` in `next.config.ts` stops it.
 - The API and worker connect as the runtime role `eddy_app` (`RUNTIME_DATABASE_URL`), which cannot change the schema or the audit log; migrations and the seed use the owner (`DATABASE_URL`). API tests run as `eddy_app` too (ADR-0024, ADR-0032).
-- Eddy is a desktop app (ADR-0036). The web app has no sign-in, email or parent accounts: a student opens a profile at `/profiles`, kept in a signed cookie keyed from `AUTH_SECRET`. The web answers only requests addressed to this computer (`localhost`, `127.0.0.1`, `[::1]`). The API runs in local mode (`EDDY_LOCAL_MODE=1` and an empty `REDIS_URL`, which `pnpm keys:dev` writes); its online-only routes are still in the code until they are removed. A checkout set up before 29 November 2026 must rerun `pnpm keys:dev`, or the picker cannot reach the profiles. In local mode Tier L and typed chat are off whatever key is set. API tests never read `services/api/.env`.
+- Eddy is a desktop app (ADR-0036). The web app has no sign-in, email or parent accounts: a student opens a profile at `/profiles`, kept in a signed cookie keyed from `AUTH_SECRET`. The web answers only requests addressed to this computer (`localhost`, `127.0.0.1`, `[::1]`). The API runs in local mode (`EDDY_LOCAL_MODE=1`, which `pnpm keys:dev` writes); it has no sign-up, invite, parent-account, email or concern-report routes, and counts rate limits in its one process. Tests and the live evals still run it outside local mode, where typed chat and Tier L exist. A checkout set up before 29 November 2026 must rerun `pnpm keys:dev`, or the picker cannot reach the profiles. In local mode Tier L and typed chat are off whatever key is set. API tests never read `services/api/.env`.
 - E2E runs the tutor with no Claude key (templated messages), so it never costs money.
 - Claude calls need `ANTHROPIC_API_KEY` in services/api/.env, which the user adds and nobody reads, and an API outside local mode (the live evals and precompute are). Otherwise Tier L is off and Tier D is served. Live evals and precompute cost money: always ask before `--live`.
 - The safeguarding script and tripwires (`services/api/src/eddy_api/tutor/safeguarding.py`, `config/safeguarding/tripwires.yaml`) are drafts until Eddy's named safeguarding lead approves them; never change the script's wording without that approval.

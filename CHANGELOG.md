@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Desktop app, phase 4: the API has no sign-up, parents or email (1 December 2026)
+
+Removed from services/api:
+
+- Email sign-up and the Auth.js routes (`routes/accounts.py`, `/v1/auth/*`), invites (`eddy_api.invites`) and the sign-up limits.
+- A parent's account and parent links (`routes/parents.py`, `/v1/parent/*`, `/v1/me/parent-links*`, `/v1/me/parent-view`). `parents.py` keeps only the progress summary the desktop app shares on the computer.
+- Email (`mail.py`), and with it the safeguarding alert email (`jobs alerts`). In the desktop app nobody is alerted and the record stays on the computer (ADR-0036).
+- The concern report route (`POST /v1/me/concerns`), which reached nobody.
+- Redis: rate limits are counted in the API process, and the `redis` package and the compose service are gone.
+- The tests for all of these (`test_accounts.py`, `test_parents.py`, the alerts test).
+
+Changed:
+
+- The tests that still matter from those files (set-up, notices, preferences, deletion, export, erasure) are in `test_me.py`, with students made directly.
+- The load test makes profiles through `/v1/local/profiles` and runs its API in local mode.
+- `pnpm keys:dev` no longer writes `REDIS_URL`.
+
+Not done:
+
+- The tables these used (`accounts`, `sessions`, `verification_token`, `pending_signup`, `invite_code`, `invite_redemption`, `parent_link`, `parent_link_code`, `concern_report`) are still in the schema, read by the export and erasure. A later migration drops them.
+- The Claude client and Tier L: waiting for the product owner's decision.
+- `compliance/` still cites the removed tests and `jobs alerts` (the data-rights and safeguarding runbooks, the Children's Code and DfE matrices). Those files change only with the product owner's go-ahead.
+
 ### Desktop app, phase 4: the web app has no sign-in (29 November 2026)
 
 Removed:

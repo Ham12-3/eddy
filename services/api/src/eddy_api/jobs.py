@@ -1,17 +1,13 @@
-"""Privacy and safeguarding jobs (SPEC.md section 6.7, ADR-0032).
+"""Privacy jobs (SPEC.md section 6.7, ADR-0032).
 
 `python -m eddy_api.jobs purge` deletes what has expired:
 - sign-in links, pending sign-ups and sessions past their expiry;
 - tutor message text older than TUTOR_MESSAGE_DAYS (the row stays, with its text removed and
   `content_deleted_at` set), and the LangGraph checkpoints of lessons that old.
 
-`python -m eddy_api.jobs alerts` emails the safeguarding lead about each safeguarding event and
-SAFETY concern not yet notified. The email carries ids, severity and time only, never
-the student's words: the reviewer reads those in Eddy.
-
 `python -m eddy_api.jobs erase` completes deletion requests (`eddy_api.privacy.erase`).
 
-`python -m eddy_api.jobs all` runs all three. They run as the runtime role and are safe to repeat.
+`python -m eddy_api.jobs all` runs both. They run as the runtime role and are safe to repeat.
 The retention of safeguarding events and the audit log waits for the DPIA (ADR-0024), so
 neither is purged here.
 """
@@ -25,13 +21,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.orm import Session
 
-from eddy_api import mail, privacy
+from eddy_api import privacy
 from eddy_api.config import Settings, get_settings
 from eddy_api.db.models import (
-    ConcernReport,
     DataRequest,
     PendingSignup,
-    SafeguardingEvent,
     TutorMessage,
     TutorSession,
     VerificationToken,
@@ -92,52 +86,6 @@ def purge(session: Session, settings: Settings, now: datetime | None = None) -> 
     )
 
 
-def _send(settings: Settings, subject: str, body: str) -> None:
-    mail.send(settings, settings.safeguarding_alert_email, subject, body)
-
-
-def alerts(session: Session, settings: Settings) -> int:
-    """Emails one alert per unnotified event or SAFETY concern. Returns how many were sent."""
-    if settings.eddy_local_mode:
-        # The desktop app sends nothing anywhere: its notice says nobody is alerted (ADR-0036).
-        return 0
-    if not settings.safeguarding_alert_email:
-        logger.warning("SAFEGUARDING_ALERT_EMAIL is not set: no safeguarding alerts were sent")
-        return 0
-    sent = 0
-    party = f"email:{settings.safeguarding_alert_email}"[:128]
-    for event in session.scalars(
-        select(SafeguardingEvent).where(SafeguardingEvent.notified_party.is_(None))
-    ):
-        _send(
-            settings,
-            f"Eddy safeguarding: {event.severity} event to review",
-            "A safeguarding event needs review in Eddy.\n\n"
-            f"Event: {event.id}\nSeverity: {event.severity}\n"
-            f"Raised: {event.created_at:%d %B %Y %H:%M} UTC\n\n"
-            "The student's words are in Eddy's safeguarding queue, not in this email.\n",
-        )
-        event.notified_party = party
-        session.commit()
-        sent += 1
-    for concern in session.scalars(
-        select(ConcernReport).where(
-            ConcernReport.notified_party.is_(None), ConcernReport.category == "SAFETY"
-        )
-    ):
-        _send(
-            settings,
-            "Eddy safeguarding: a student reported a safety concern",
-            "A student reported a safety concern in Eddy.\n\n"
-            f"Report: {concern.id}\nReported: {concern.created_at:%d %B %Y %H:%M} UTC\n\n"
-            "Read it in Eddy's safeguarding queue.\n",
-        )
-        concern.notified_party = party
-        session.commit()
-        sent += 1
-    return sent
-
-
 def erasures(session: Session, now: datetime | None = None, *, wait_for_review: bool = True) -> int:
     """Completes deletion requests (SPEC.md 4.5: within 30 days). One with a safety record
     waiting for review stays IN_PROGRESS until it is reviewed; one that fails is logged and the
@@ -189,16 +137,13 @@ def erasures(session: Session, now: datetime | None = None, *, wait_for_review: 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m eddy_api.jobs", description=__doc__)
-    parser.add_argument("job", choices=["purge", "alerts", "erase", "all"])
+    parser.add_argument("job", choices=["purge", "erase", "all"])
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     settings = get_settings()
     with session_factory()() as session:
         if args.job in ("purge", "all"):
             print(purge(session, settings))
-        # Alerts first: the safeguarding lead hears of a concern before anything is erased.
-        if args.job in ("alerts", "all"):
-            print(f"alerts sent: {alerts(session, settings)}")
         if args.job in ("erase", "all"):
             waits = not settings.eddy_local_mode
             print(f"erasures completed: {erasures(session, wait_for_review=waits)}")

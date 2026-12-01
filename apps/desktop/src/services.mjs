@@ -370,7 +370,6 @@ export async function startServices({
       }),
       // No Redis, no Claude and no local model: limits are counted in the API process, no key
       // is ever set, and typed chat stays off.
-      REDIS_URL: "",
       ANTHROPIC_API_KEY: "",
       LLM_PROVIDER: "anthropic",
     };

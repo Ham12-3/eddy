@@ -57,15 +57,15 @@ class Settings(BaseSettings):
     # model the desktop app serves on this computer, which sends nothing anywhere.
     llm_provider: Literal["anthropic", "local"] = "anthropic"
     local_llm_base_url: str = "http://127.0.0.1:8330"
-    # The desktop app (ADR-0036): no email, no invites and no parents by email. Students pick a
-    # profile on this computer (routes/local.py). Off everywhere else.
+    # The desktop app (ADR-0036): students pick a profile on this computer (routes/local.py),
+    # typed chat and Tier L are off, and a deleted profile does not wait for a review nobody can
+    # do. Off by default, so the tests, the live evals and precompute run outside it, where the
+    # tutor's typed chat and Claude exist; the desktop shell and `pnpm keys:dev` switch it on.
     eddy_local_mode: bool = False
     # Profiles one computer may hold: a household's worth, and a bound on the picker. Only E2E
     # raises it, as its parallel browsers all make profiles in one database.
     local_profile_limit: int = 12
-    # The tutor (M7): Redis for rate limits, and how many messages a student may send. Empty
-    # means no Redis: limits are counted in this process (the desktop app runs one).
-    redis_url: str = "redis://127.0.0.1:6390/0"
+    # The tutor (M7): how many messages a student may send, counted in this process.
     tutor_messages_per_minute: int = 12
     tutor_messages_per_day: int = 400
     # Cost guards for the tutor's Claude calls (tutor.turn and safety.*), over 24 hours: past
@@ -75,17 +75,9 @@ class Settings(BaseSettings):
     # Tutor turns one API process runs at once; each holds a database connection while Claude
     # writes (ADR-0031). Past it, the student is asked to try again in a moment.
     tutor_concurrent_turns: int = 4
-    # Multiplies the per-visitor invite and sign-up limits (ADR-0032). Only E2E raises it, as its
-    # parallel browsers all share one address.
-    signup_limit_scale: int = 1
     # Privacy jobs (M8, `python -m eddy_api.jobs`): tutor message text is deleted after this many
     # days, and checkpoints of lessons that old with it (SPEC.md section 6.7).
     tutor_message_days: int = 90
-    # Safeguarding alerts: where an alert for a new event or SAFETY concern goes (the named
-    # safeguarding lead). Empty means no alert is sent and events wait, unnotified, for review.
-    safeguarding_alert_email: str = ""
-    smtp_url: str = "smtp://127.0.0.1:1025"
-    mail_from: str = "Eddy <alerts@eddy.localhost>"
 
     @model_validator(mode="after")
     def _the_local_model_is_on_this_computer(self) -> "Settings":

@@ -5,9 +5,8 @@
 - `PUT /v1/me/profile`: set-up (board, tier, exam series, target grade, resitting).
 - `PUT /v1/me/preferences`: accessibility and session preferences.
 - `GET /v1/me/export`: download my data, built on request (ADR-0033).
-- `GET` and `POST /v1/me/data-requests`: delete my account. Deleting deactivates the account
-  at once, signs it out everywhere and ends parent links; the erasure job completes it.
-- `POST /v1/me/concerns`: report a concern.
+- `GET` and `POST /v1/me/data-requests`: delete my profile. Deleting deactivates it at once;
+  the erasure job completes it.
 
 Only birth month and year are held, never a school, address or phone number. Every change is
 written to the audit log by its action name, never its content.
@@ -23,14 +22,12 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from eddy_api import audit, mail, parents, privacy
+from eddy_api import audit, privacy
 from eddy_api.config import Settings, get_settings
 from eddy_api.db.models import (
-    ConcernReport,
     DataRequest,
     NoticeAcknowledgement,
     StudentProfile,
-    TutorSession,
 )
 from eddy_api.db.models import Session as SessionRow
 from eddy_api.db.session import get_session
@@ -40,7 +37,6 @@ router = APIRouter(prefix="/v1/me", tags=["me"])
 DbSession = Annotated[Session, Depends(get_session)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 NARRATION_SPEEDS = (0.75, 1.0, 1.25)
-CONCERNS_PER_DAY = 10
 
 
 class Preferences(BaseModel):
@@ -91,8 +87,8 @@ class MeOut(BaseModel):
     profile: ProfileOut
     preferences: Preferences
     notices: list[NoticeOut]
-    #: A parent can see this student's progress: the page always says so (ADR-0033). In the
-    #: desktop app, the student shares it with whoever is at the computer (ADR-0036).
+    #: The student shares a progress summary with whoever is at the computer, and every page
+    #: says so (ADR-0036).
     parent_visible: bool
 
 
@@ -131,10 +127,8 @@ def _me(session: Session, student: Student) -> MeOut:
             NoticeOut(notice_key=n.notice_key, version=n.version, acknowledged_at=n.acknowledged_at)
             for n in notices
         ],
-        # Online, a linked parent. In the desktop app, the summary the student switched on for
-        # whoever is at the computer (routes/local.py).
-        parent_visible=parents.active_link(session, student.id)
-        or (is_local_profile(student) and profile.parent_view_on),
+        # The summary the student switched on for whoever is at the computer (routes/local.py).
+        parent_visible=is_local_profile(student) and profile.parent_view_on,
     )
 
 
@@ -261,7 +255,7 @@ def list_data_requests(student: Student, session: DbSession) -> list[DataRequest
 
 @router.post("/data-requests", operation_id="createDataRequest")
 def create_data_request(
-    body: DataRequestIn, student: Student, session: DbSession, settings: AppSettings
+    body: DataRequestIn, student: Student, session: DbSession
 ) -> DataRequestOut:
     if body.kind == "DELETE" and not body.confirm:
         raise HTTPException(
@@ -277,13 +271,12 @@ def create_data_request(
     row = open_request or DataRequest(user_id=student.id, kind=body.kind, status="RECEIVED")
     if open_request is None:
         session.add(row)
-    told: list[str] = []
     if body.kind == "DELETE":
-        # Deactivated now, signed out everywhere, and no parent can see anything from now on;
-        # the erasure job completes within 30 days.
+        # Deactivated now, so it stops working at once, and its summary is no longer shown; the
+        # erasure job completes within 30 days. Any sign-in session from the hosted service's
+        # time ends with it.
         student.deactivated_at = datetime.now(UTC)
         session.execute(delete(SessionRow).where(SessionRow.user_id == student.id))
-        told = parents.end_links(session, student.id)
     session.flush()
     audit.record(
         session,
@@ -294,76 +287,7 @@ def create_data_request(
         target_id=row.id,
     )
     session.commit()
-    for email in told:
-        mail.notify(
-            settings,
-            email,
-            "Eddy: a parent link has ended",
-            "The link to your child's progress in Eddy has ended. You can no longer see it.\n",
-        )
     return _request_out(row)
-
-
-class ConcernIn(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    category: Literal["SAFETY", "CONTENT", "PRIVACY", "OTHER"]
-    message: str = Field(min_length=1, max_length=2000)
-    #: The page it was reported from: a path only, never a query string.
-    page: str | None = Field(default=None, max_length=200, pattern=r"^/[A-Za-z0-9/_-]*$")
-    tutor_session_id: uuid.UUID | None = None
-
-
-class ConcernOut(BaseModel):
-    id: uuid.UUID
-    created_at: datetime
-
-
-@router.post("/concerns", operation_id="reportConcern")
-def report_concern(
-    body: ConcernIn, student: Student, session: DbSession, settings: AppSettings
-) -> ConcernOut:
-    if settings.eddy_local_mode:
-        # Nobody could ever read it: the desktop app shows who to contact instead (ADR-0036).
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found.")
-    since = datetime.now(UTC) - timedelta(days=1)
-    recent = session.scalar(
-        select(func.count())
-        .select_from(ConcernReport)
-        .where(ConcernReport.user_id == student.id, ConcernReport.created_at >= since)
-    )
-    if (recent or 0) >= CONCERNS_PER_DAY:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="You have sent a lot of reports today. If you are in danger, call 999.",
-        )
-    lesson = None
-    if body.tutor_session_id is not None:
-        owned = session.scalar(
-            select(TutorSession.id).where(
-                TutorSession.id == body.tutor_session_id, TutorSession.student_id == student.id
-            )
-        )
-        lesson = owned  # someone else's lesson is quietly not linked
-    row = ConcernReport(
-        user_id=student.id,
-        category=body.category,
-        message=body.message,
-        page=body.page,
-        tutor_session_id=lesson,
-    )
-    session.add(row)
-    session.flush()
-    audit.record(
-        session,
-        actor_id=student.id,
-        actor_role="student",
-        action="concern.report",
-        target_type="concern_report",
-        target_id=row.id,
-    )
-    session.commit()
-    return ConcernOut(id=row.id, created_at=row.created_at)
 
 
 EXPORT_DOWNLOADS_PER_HOUR = 5

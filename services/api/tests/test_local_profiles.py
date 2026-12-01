@@ -15,7 +15,7 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from eddy_api import jobs, privacy
+from eddy_api import privacy
 from eddy_api.config import Settings, get_settings, tier_l_enabled
 from eddy_api.db.models import AuditLog, StudentProfile, User
 from eddy_api.db.session import get_session
@@ -27,7 +27,7 @@ from eddy_api.routes.local import (
     pin_matches,
     pin_pause,
 )
-from eddy_api.tutor.ratelimit import MemoryLimiter, RedisLimiter, limiter_for
+from eddy_api.tutor.ratelimit import MemoryLimiter
 
 _KEY = ec.generate_private_key(ec.SECP256R1())
 _PUBLIC_B64 = base64.b64encode(
@@ -355,7 +355,7 @@ def test_an_online_export_is_unchanged(db_session: Session) -> None:
         assert "pin_set" not in data["profile"]
 
 
-def test_the_desktop_app_has_no_sign_up_parents_or_concern_reports(
+def test_there_is_no_sign_up_parent_account_or_concern_report(
     desktop: TestClient, online: TestClient
 ) -> None:
     created = make(desktop)
@@ -364,26 +364,29 @@ def test_the_desktop_app_has_no_sign_up_parents_or_concern_reports(
     concern = {"category": "OTHER", "message": "hello"}
     calls = [
         ("POST", "/v1/auth/may-sign-in", web_auth, {"email": "someone@example.com"}),
+        ("POST", "/v1/auth/signups", web_auth, {"email": "someone@example.com"}),
         ("GET", "/v1/me/parent-links", student, None),
         ("POST", "/v1/me/parent-links/code", student, None),
+        ("GET", "/v1/me/parent-view", student, None),
+        ("GET", "/v1/parent/children", token(str(created["id"]), "parent"), None),
         ("POST", "/v1/me/concerns", student, concern),
     ]
-    for method, path, headers, body in calls:
-        assert desktop.request(method, path, headers=headers, json=body).status_code == 404, path
-        assert online.request(method, path, headers=headers, json=body).status_code != 404, path
+    # Gone in both modes: Eddy is a desktop app (ADR-0036).
+    for client in (desktop, online):
+        for method, path, headers, body in calls:
+            response = client.request(method, path, headers=headers, json=body)
+            assert response.status_code == 404, path
 
 
-def test_the_desktop_app_never_calls_claude_or_sends_an_alert(db_session: Session) -> None:
+def test_the_desktop_app_never_calls_claude() -> None:
     settings = Settings(
         eddy_local_mode=True,
         eddy_environment="development",
         anthropic_api_key=SecretStr("sk-test"),
         anthropic_zdr_confirmed=True,
-        safeguarding_alert_email="lead@example.com",
     )
     # A key and a confirmed ZDR would switch Claude on anywhere else.
     assert tier_l_enabled(settings) is False
-    assert jobs.alerts(db_session, settings) == 0
 
 
 def test_the_local_model_server_must_be_on_this_computer() -> None:
@@ -392,11 +395,10 @@ def test_the_local_model_server_must_be_on_this_computer() -> None:
         Settings(local_llm_base_url="http://models.example.com:8330")
 
 
-def test_with_no_redis_limits_are_counted_in_this_process() -> None:
-    assert isinstance(limiter_for("", 3, 10), MemoryLimiter)
-    assert isinstance(limiter_for("redis://127.0.0.1:6390/0", 3, 10), RedisLimiter)
-    limiter = limiter_for("", 2, 10)
+def test_rate_limits_are_counted_in_this_process() -> None:
+    limiter = MemoryLimiter(2, 10)
     assert [limiter.allow("a"), limiter.allow("a"), limiter.allow("a")] == [True, True, False]
+    assert limiter.allow("b") is True
 
 
 # A progress summary for a parent or carer at the same computer.

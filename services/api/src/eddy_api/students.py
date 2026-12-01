@@ -6,6 +6,7 @@ even with a token minted a moment before.
 """
 
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -19,6 +20,19 @@ from eddy_api.db.session import get_session
 #: reserved, so it can never receive mail. Only accounts with one are profiles; an account made
 #: by email sign-up is never listed or opened as one.
 LOCAL_PROFILE_DOMAIN = "@local.invalid"
+
+
+#: Nothing is stored for anyone younger (SPEC.md section 4.1).
+MINIMUM_AGE = 13
+
+
+def age_on(today: date, birth_year: int, birth_month: int) -> int:
+    """Whole years, counting the birth month itself as not yet reached: with no day of birth,
+    someone is treated as 13 only from the month after they turn 13."""
+    age = today.year - birth_year
+    if today.month <= birth_month:
+        age -= 1
+    return age
 
 
 def is_local_profile(user: User) -> bool:
@@ -45,6 +59,6 @@ Student = Annotated[User, Depends(current_student)]
 def profile_of(session: Session, user: User) -> StudentProfile:
     profile = session.get(StudentProfile, user.id)
     if profile is None:
-        # Every student account is made with its profile (routes/accounts.py).
+        # Every student account is made with its profile (routes/local.py).
         raise HTTPException(status.HTTP_409_CONFLICT, detail="This account has no profile.")
     return profile
