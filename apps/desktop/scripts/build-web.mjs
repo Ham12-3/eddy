@@ -2,7 +2,7 @@
 //
 // Builds apps/web as a self-contained server (Next.js "standalone" output) and copies it, with
 // its static files, into the desktop app's resources. The result runs with plain Node:
-//   node resources/web/apps/web/server.js   (PORT, HOSTNAME, EDDY_LOCAL_MODE=1 and the secrets)
+//   node resources/web/apps/web/server.js   (PORT, HOSTNAME and the secrets)
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -49,7 +49,7 @@ for (const key of [
 const build = spawnSync("pnpm", ["exec", "next", "build"], {
   cwd: web,
   // EDDY_DESKTOP_BUILD switches next.config.ts to the standalone output in its own folder.
-  env: { ...buildEnv, EDDY_DESKTOP_BUILD: "1", EDDY_LOCAL_MODE: "1" },
+  env: { ...buildEnv, EDDY_DESKTOP_BUILD: "1" },
   stdio: "inherit",
   shell: true,
 });

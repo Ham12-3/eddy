@@ -1,13 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { FormState } from "@/components/forms";
 import { apiClientFor } from "@/lib/api";
-import { ageOn, MINIMUM_AGE, stopForAge, stoppedByAge } from "@/lib/join";
-import { isLocalMode } from "@/lib/local-mode";
+import { ageOn, MINIMUM_AGE, stopForAge, stoppedByAge } from "@/lib/age";
 import { clearProfile, LOCAL_CALLER, writeProfile } from "@/lib/local-profile";
 
 const NOT_NOW = "Eddy could not do that just now. Try again in a moment.";
@@ -28,7 +27,6 @@ const profileSchema = z.object({
 
 /** Make a profile on this computer and open it. The age check matches the online one. */
 export async function createProfile(_: FormState, form: FormData): Promise<FormState> {
-  if (!isLocalMode()) notFound();
   // The under-13 stop holds for the action too, not just the page (SPEC.md section 4.1).
   if (await stoppedByAge()) redirect("/profiles/stop");
   const typed = {
@@ -100,7 +98,6 @@ const openSchema = z.object({
 
 /** Open a profile, with its PIN if it has one. */
 export async function openProfile(_: FormState, form: FormData): Promise<FormState> {
-  if (!isLocalMode()) notFound();
   const parsed = openSchema.safeParse({
     id: form.get("id"),
     pin: String(form.get("pin") ?? ""),
@@ -140,7 +137,6 @@ export async function openProfile(_: FormState, form: FormData): Promise<FormSta
  * student can switch it on again, in their own Settings.
  */
 export async function stopSharedProgress(form: FormData): Promise<void> {
-  if (!isLocalMode()) notFound();
   const id = z.uuid().safeParse(form.get("id"));
   if (!id.success) redirect("/profiles/parents");
   /** Whether it is no longer shown: stopped now, or not shared in the first place. */
@@ -170,7 +166,6 @@ export async function stopSharedProgress(form: FormData): Promise<void> {
 
 /** Back to the picker: the next person chooses their own profile. */
 export async function switchProfile(): Promise<void> {
-  if (!isLocalMode()) notFound();
   await clearProfile();
   redirect("/profiles");
 }

@@ -54,7 +54,6 @@ describe("the web server bundle", { skip: !existsSync(app) && "not built" }, () 
         SystemRoot: process.env.SystemRoot,
         PORT: String(port),
         HOSTNAME: "127.0.0.1",
-        EDDY_LOCAL_MODE: "1",
         // Random-looking and long enough; nothing here is a real secret.
         AUTH_SECRET: "bundle-test-secret-bundle-test-secret-0123",
       },
@@ -112,12 +111,15 @@ describe("the web server bundle", { skip: !existsSync(app) && "not built" }, () 
     assert.equal((await fetch(`${base}${stylesheet}`)).status, 200);
   });
 
-  it("is in local mode: sign-in is off and the picker is the way in", async () => {
-    const signIn = await fetch(`${base}/sign-in`, { redirect: "manual" });
-    assert.equal(signIn.status, 307);
-    // To the start of this very server: the window refuses any other origin.
-    assert.equal(new URL(signIn.headers.get("location") ?? "", base).href, `${base}/`);
-    assert.equal((await fetch(`${base}/api/auth/session`)).status, 404);
+  it("has no sign-in: the picker is the way in", async () => {
+    for (const path of ["/sign-in", "/join", "/parent", "/api/auth/session"]) {
+      assert.equal((await fetch(`${base}${path}`)).status, 404, path);
+    }
+    // The start of this very server sends a visitor on within it (the window refuses any other
+    // origin): to their next step, which with no profile open is the picker.
+    const start = await fetch(`${base}/`, { redirect: "manual" });
+    assert.equal(start.status, 307);
+    assert.equal(new URL(start.headers.get("location") ?? "", base).href, `${base}/welcome`);
     // No API is running here, so the picker says it is still starting, and does not crash.
     const picker = await fetch(`${base}/profiles`);
     assert.equal(picker.status, 200);

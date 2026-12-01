@@ -107,13 +107,12 @@ function OutboxEntry({ entry, preferences }: { entry: Entry; preferences: Prefer
 export function LessonRunner({
   initial,
   preferences,
-  helpLabel = "Report a concern",
 }: {
   initial: LessonOut;
   preferences: Preferences;
-  /** The desktop app cannot send a report, so its link is named for what the page is. */
-  helpLabel?: string;
 }) {
+  // Eddy cannot send a report to anyone, so the link is named for what the page is (ADR-0036).
+  const helpLabel = "Worried about something?";
   const [lesson, setLesson] = useState(initial);
   const [entries, setEntries] = useState<Entry[]>(initial.outbox as Entry[]);
   const [error, setError] = useState<string | undefined>();
@@ -287,7 +286,7 @@ export function LessonRunner({
             ) : null}
             <p className="m-0 text-caption text-ink-muted">
               Eddy gives hints, never just the answer.{" "}
-              <NextLink href={`/concern?lesson=${lesson.session_id}`} className={linkClassName}>
+              <NextLink href="/concern" className={linkClassName}>
                 {helpLabel}
               </NextLink>
             </p>

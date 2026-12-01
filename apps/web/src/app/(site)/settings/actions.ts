@@ -1,12 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { signOut } from "@/auth";
 import type { FormState } from "@/components/forms";
-import { isLocalMode } from "@/lib/local-mode";
 import { clearProfile } from "@/lib/local-profile";
 import { requireStudent } from "@/lib/session";
 
@@ -44,25 +42,8 @@ export async function deleteAccount(_: FormState, form: FormData): Promise<FormS
     body: { kind: "DELETE", confirm: true },
   });
   if (!response.ok) return { error: "Eddy could not take that request just now. Try again soon." };
-  if (isLocalMode()) await clearProfile();
-  else await signOut({ redirect: false });
+  await clearProfile();
   redirect("/deleted");
-}
-
-export interface CodeState {
-  code?: string;
-  expires?: string;
-  error?: string;
-}
-
-/** A new parent link code, shown once (ADR-0033). */
-export async function makeParentCode(): Promise<CodeState> {
-  if (isLocalMode()) notFound(); // no parent accounts in the desktop app (ADR-0036)
-  const { api } = await requireStudent({ onboarding: true });
-  const { data } = await api.POST("/v1/me/parent-links/code");
-  if (!data) return { error: "Eddy could not make a code just now. Try again soon." };
-  revalidatePath("/settings");
-  return { code: data.code, expires: data.expires_at };
 }
 
 const sharingSchema = z.object({
@@ -71,12 +52,10 @@ const sharingSchema = z.object({
 });
 
 /**
- * Switches the progress summary for people at this computer on or off (the desktop app,
- * ADR-0036). Only the student whose profile is open can, and switching on asks for the PIN of a
- * profile that has one.
+ * Switches the progress summary for people at this computer on or off (ADR-0036). Only the
+ * student whose profile is open can, and switching on asks for the PIN of a profile that has one.
  */
 export async function setProgressSharing(_: FormState, form: FormData): Promise<FormState> {
-  if (!isLocalMode()) notFound();
   const { api } = await requireStudent({ onboarding: true });
   const parsed = sharingSchema.safeParse({
     on: form.get("on"),
@@ -105,17 +84,4 @@ export async function setProgressSharing(_: FormState, form: FormData): Promise<
   // The header's note that progress is shared lives in the layout.
   revalidatePath("/", "layout");
   return {};
-}
-
-export async function answerParentLink(linkId: string, accept: boolean): Promise<string | null> {
-  if (isLocalMode()) notFound();
-  const { api } = await requireStudent({ onboarding: true });
-  const params = { params: { path: { link_id: linkId } } };
-  const { response } = accept
-    ? await api.POST("/v1/me/parent-links/{link_id}/accept", params)
-    : await api.POST("/v1/me/parent-links/{link_id}/end", params);
-  if (!response.ok) return "That did not work. Try again in a moment.";
-  // The header's "your parent can see your progress" note lives in the layout.
-  revalidatePath("/", "layout");
-  return null;
 }

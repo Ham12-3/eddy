@@ -2,7 +2,6 @@ import { buttonClassName, Card, ErrorState } from "@eddy/ui";
 import type { Metadata } from "next";
 
 import { Page } from "@/components/Page";
-import { isLocalMode } from "@/lib/local-mode";
 import { requireStudent } from "@/lib/session";
 
 export const metadata: Metadata = { title: "My data" };
@@ -28,9 +27,12 @@ const LABELS: Record<string, string> = {
   safety_records: "Safety records",
 };
 
-/** In the desktop app: a profile, and no parents, invites, sign-ins or reports (ADR-0036). */
+/** A profile, and no parents, invites, sign-ins or reports (ADR-0036). */
 const LOCAL_LABELS: Record<string, string> = { account: "Your profile", lessons: "Lessons" };
-/** Nothing is typed to the tutor there, so there are no messages and no safety records. */
+/**
+ * Kept out of the page: nothing is typed to the tutor, so there are no messages and no safety
+ * records, and the rest are always empty on a computer.
+ */
 const ONLINE_ONLY = new Set([
   "parent_links",
   "invite",
@@ -90,18 +92,13 @@ export default async function MyDataPage() {
       </Page>
     );
   }
-  const local = isLocalMode();
   const sections = Object.entries(data as Record<string, Json>).filter(
-    ([key]) => key in LABELS && !(local && ONLINE_ONLY.has(key)),
+    ([key]) => key in LABELS && !ONLINE_ONLY.has(key),
   );
   return (
     <Page
       title="My data"
-      lead={
-        local
-          ? "What Eddy holds in your profile, right now. The privacy notice says what is not shown here."
-          : "Everything Eddy holds about you, right now."
-      }
+      lead="What Eddy holds in your profile, right now. The privacy notice says what is not shown here."
       wide
     >
       <p className="m-0 mb-6">
@@ -118,7 +115,7 @@ export default async function MyDataPage() {
             className="flex flex-col gap-3"
           >
             <h2 id={`data-${key}`} className="m-0 text-h3">
-              {(local && LOCAL_LABELS[key]) || LABELS[key]}
+              {LOCAL_LABELS[key] ?? LABELS[key]}
             </h2>
             <Value value={value} />
           </Card>

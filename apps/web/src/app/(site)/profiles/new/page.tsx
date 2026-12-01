@@ -4,7 +4,7 @@ import NextLink from "next/link";
 import { redirect } from "next/navigation";
 
 import { Page } from "@/components/Page";
-import { stoppedByAge } from "@/lib/join";
+import { stoppedByAge } from "@/lib/age";
 
 import { NewProfileForm } from "../ProfileForms";
 

@@ -69,15 +69,14 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
   );
 }
 
-export function DeleteForm({ local = false }: { local?: boolean }) {
+export function DeleteForm() {
   const [state, action] = useActionState(deleteAccount, initialFormState);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <FormError state={state} />
       <p className="m-0">
-        {local
-          ? "This profile stops working straight away and leaves the list on this computer. Eddy then erases your answers, progress and settings. This cannot be undone."
-          : "Your account stops working straight away and you are signed out. Everything about you is erased within 30 days. This cannot be undone."}
+        This profile stops working straight away and leaves the list on this computer. Eddy then
+        erases your answers, progress and settings. This cannot be undone.
       </p>
       <TextField
         label="Type DELETE to confirm"
@@ -87,9 +86,7 @@ export function DeleteForm({ local = false }: { local?: boolean }) {
         className="max-w-xs"
       />
       <div>
-        <SubmitButton variant="secondary">
-          {local ? "Delete this profile" : "Delete my account"}
-        </SubmitButton>
+        <SubmitButton variant="secondary">Delete this profile</SubmitButton>
       </div>
     </form>
   );

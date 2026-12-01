@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Creates local development secrets and writes them to the git-ignored .env files:
-//   apps/web/.env.local          service-token private key (web signs, ADR-0008), the Auth.js
-//                                secret, AUTH_URL and the Mailpit SMTP server
+//   apps/web/.env.local          service-token private key (web signs, ADR-0008) and the
+//                                secret the profile cookie's key is derived from
 //   services/api/.env            service-token public key, service tokens, local database URL,
-//                                EDDY_ENVIRONMENT=development
+//                                EDDY_ENVIRONMENT=development, EDDY_LOCAL_MODE=1 and an empty
+//                                REDIS_URL (the desktop app's settings, ADR-0036)
 //   services/maths-core/.env     maths-core token
 //   workers/scene-check/.env     scene-check token (ADR-0030)
 // Prints file and key names only, never values.
@@ -84,7 +85,7 @@ if (freshPair) {
 }
 
 // For each file: the keys it needs, and which must equal the value given (secrets that pair up).
-// Auth.js signs and encrypts its cookies with this; the join steps sign theirs too (ADR-0032).
+// The open profile's cookie is signed with a key derived from this (ADR-0036).
 const authSecret = keep(current.web.values.get("AUTH_SECRET")) ?? token();
 const files = {
   "apps/web/.env.local": [
@@ -93,11 +94,6 @@ const files = {
       API_BASE_URL: "http://127.0.0.1:8300",
       SERVICE_TOKEN_PRIVATE_KEY_B64: privateB64,
       AUTH_SECRET: authSecret,
-      // Where sign-in links point; it must match the address you open the app at.
-      AUTH_URL: "http://localhost:3300",
-      // Mailpit (compose.yaml): read sign-in emails at http://127.0.0.1:8025.
-      EMAIL_SERVER: "smtp://127.0.0.1:1025",
-      EMAIL_FROM: "Eddy <sign-in@eddy.localhost>",
     },
     ["SERVICE_TOKEN_PRIVATE_KEY_B64", "AUTH_SECRET"],
   ],
@@ -115,6 +111,9 @@ const files = {
       // Local development: the ZDR gate's local-database exception and the unapproved
       // safeguarding draft are allowed here only (ADR-0031).
       EDDY_ENVIRONMENT: "development",
+      // Eddy is a desktop app (ADR-0036): profiles in place of sign-in, and no Redis.
+      EDDY_LOCAL_MODE: "1",
+      REDIS_URL: "",
     },
     ["SERVICE_TOKEN_PUBLIC_KEY_B64", "MATHS_CORE_SERVICE_TOKEN", "SCENE_CHECK_SERVICE_TOKEN"],
   ],
@@ -138,7 +137,9 @@ for (const [path, [{ lines, values }, wanted, paired]] of Object.entries(files))
   for (const [key, value] of Object.entries(wanted)) {
     const existing = values.get(key);
     const replace =
-      existing === undefined || existing === "" || (paired.includes(key) && existing !== value);
+      existing === undefined ||
+      (existing === "" && value !== "") ||
+      (paired.includes(key) && existing !== value);
     if (!replace) continue;
     changed.push(key);
     const at = output.findIndex((line) => LINE.exec(line)?.[1] === key);

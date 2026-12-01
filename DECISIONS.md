@@ -665,6 +665,7 @@ Status: Accepted (25 and 26 November 2026). The product owner chose a Windows de
       - A lock on the parents' page itself. A brother or sister at the computer can open a summary that has been shared. The student is told this in the same words before switching it on.
       - Sharing does not lapse by itself. A profile nobody opens again stays shared until someone stops it from the summary.
       - `compliance/childrens-code.md` and the DPIA still describe only parents linked by email. They need the product owner's go-ahead to change.
+  - **The web app has no sign-in (phase 4, 29 November 2026):** Auth.js, email sign-in and sign-up, the invite step, a parent's own account, the online front page and the concern report form are removed from apps/web, with their tests. The web app has one way in, the profile picker, and checks every request whatever its settings. services/api keeps its online-only routes for one more change, switched off in local mode (`online_only`).
   - **For the packaging phase** (from the security review):
     - A fresh random `AUTH_SECRET`, service-token key pair and database passwords for each install, never fixed ones.
     - The worker must run inside the app: the 90-day message purge and the 30-day erasure happen only while it does.

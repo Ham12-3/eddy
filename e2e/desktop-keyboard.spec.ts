@@ -9,7 +9,7 @@ import { LOCAL, nickname } from "./helpers";
  * Tab, typing, the arrow keys, Space and Enter. Runs once, at desktop width in the light theme.
  */
 
-async function tabTo(page: Page, target: Locator, limit = 60) {
+async function tabTo(page: Page, target: Locator, limit = 60, key = "Tab") {
   for (let presses = 0; presses < limit; presses += 1) {
     if (
       await target.evaluate(
@@ -18,9 +18,9 @@ async function tabTo(page: Page, target: Locator, limit = 60) {
     ) {
       return;
     }
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(key);
   }
-  throw new Error(`Could not reach ${String(target)} with Tab`);
+  throw new Error(`Could not reach ${String(target)} with ${key}`);
 }
 
 test("the desktop app's core journey works by keyboard alone", async ({ page }, info) => {
@@ -28,9 +28,11 @@ test("the desktop app's core journey works by keyboard alone", async ({ page }, 
   test.setTimeout(180_000);
   const name = nickname();
 
-  // The picker says "Make a profile" on an empty computer and "Add a profile" otherwise.
+  // The picker says "Make a profile" on an empty computer and "Add a profile" after the list
+  // otherwise. The test database keeps every run's profiles, so it is reached backwards, from
+  // the end of the page, as a person with a long list would.
   await page.goto(`${LOCAL}/profiles`);
-  await tabTo(page, page.getByRole("link", { name: /^(Make|Add) a profile$/ }));
+  await tabTo(page, page.getByRole("link", { name: /^(Make|Add) a profile$/ }), 60, "Shift+Tab");
   await page.keyboard.press("Enter");
 
   await expect(page.getByRole("heading", { name: "Make a profile" })).toBeVisible();

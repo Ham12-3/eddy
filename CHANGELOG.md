@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Desktop app, phase 4: the web app has no sign-in (29 November 2026)
+
+Removed:
+
+- Email sign-in and sign-up from the web app: Auth.js, the `/sign-in`, `/join` and `/check-your-email` pages, the invite step and the email it sent, and the `next-auth` and `nodemailer` packages. Eddy is a desktop app (ADR-0036), and a student opens a profile from the picker.
+- A parent's own account online: the `/parent` pages and "Parent access" in Settings. A parent or carer sees a shared summary on the same computer instead.
+- The online front page and its system check, the online privacy notice, and the concern report form, which in the desktop app could reach nobody.
+- The online-only end-to-end tests (`student`, `keyboard`, `parents`, `hello`) and their servers. The desktop tests cover every journey, and the security-header check moved to `e2e/desktop.spec.ts`.
+- Mailpit from `compose.yaml`, and Mailpit and Redis from the end-to-end CI job.
+
+Changed:
+
+- The web app checks every request is addressed to this computer and, in the desktop app, comes from Eddy's own window, whatever its settings.
+- `pnpm keys:dev` writes `EDDY_LOCAL_MODE=1` and an empty `REDIS_URL` for the API, and no longer writes the sign-in settings. Run it again on an existing checkout.
+- The API tests no longer read `services/api/.env`, so a local setting cannot change what they check.
+
+Not done:
+
+- The API's online-only routes (email sign-up, invites, parent links), the mail and alert code and the Redis limiter are still in services/api. They go in the next change.
+
 ### Desktop app, phase 4: every journey tested in the desktop app (28 November 2026)
 
 Added:

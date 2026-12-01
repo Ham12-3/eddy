@@ -1,6 +1,6 @@
 # Screen reader checklist (M8)
 
-For you to run with NVDA (Windows, Firefox or Chrome) and VoiceOver (iPhone Safari, and macOS Safari if available). Use a fresh invite code from `python -m eddy_api.invites`, and read sign-in emails in Mailpit at http://127.0.0.1:8025. Note the screen reader, browser and anything that was confusing, silent or read twice.
+For you to run with NVDA (Windows, Firefox or Chrome) and VoiceOver (iPhone Safari, and macOS Safari if available). Start from the profile picker (`/profiles`) and make a new profile; there is no sign-in or email (ADR-0036). Note the screen reader, browser and anything that was confusing, silent or read twice.
 
 ## Every page
 
