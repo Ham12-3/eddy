@@ -130,8 +130,10 @@ export function LessonRunner({
   }, [preferences.session_minutes]);
 
   useEffect(() => {
+    // On reopening, keep the question above the latest feedback in view.
+    if (entries.length === initial.outbox.length) return;
     end.current?.scrollIntoView({ block: "nearest" });
-  }, [entries.length]);
+  }, [entries.length, initial.outbox.length]);
 
   function send(input: LessonInput, echo?: string) {
     startTransition(async () => {

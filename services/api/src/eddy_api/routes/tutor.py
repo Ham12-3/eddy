@@ -47,7 +47,7 @@ from eddy_api.llm.local import LocalLlmClient
 from eddy_api.llm.records import llm_recorder
 from eddy_api.scenes.services import MathsCoreClient, SceneCheckClient, SceneServiceError
 from eddy_api.tutor import safeguarding
-from eddy_api.tutor.graph import Deps, build
+from eddy_api.tutor.graph import Deps, Lesson, build, resumed_entries
 from eddy_api.tutor.ratelimit import Limiter, MemoryLimiter
 
 router = APIRouter(prefix="/v1/tutor", tags=["tutor"])
@@ -433,4 +433,10 @@ def read(
     if row is None or not _owned(caller, row.student_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such lesson.")
     snapshot = graph_for(session).get_state({"configurable": {"thread_id": str(row.id)}})
-    return _result(row, dict(snapshot.values or {}), _waiting(snapshot, services), latest=False)
+    values: Lesson = snapshot.values or Lesson()
+    return _result(
+        row,
+        {**values, "outbox": resumed_entries(values)},
+        _waiting(snapshot, services),
+        latest=False,
+    )

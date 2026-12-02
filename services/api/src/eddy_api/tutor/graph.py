@@ -419,6 +419,28 @@ def _item_entry(state: Lesson, item: dict[str, Any], *, faded: bool) -> dict[str
     )
 
 
+def resumed_entries(state: Lesson) -> list[dict[str, Any]]:
+    """The latest turn may contain just a hint or a request to retry."""
+    entries = state.get("outbox", [])
+    item = state.get("item")
+    if (
+        item is None
+        or state.get("state")
+        not in {
+            "PRACTISE_FADED",
+            "PRACTISE_INDEPENDENT",
+            "RECHECK",
+            "CONFIDENCE",
+            "EXPLAIN",
+            "FOLLOW_UP",
+        }
+        or any(entry["type"] == "item" and entry["item_id"] == item["id"] for entry in entries)
+    ):
+        return entries
+    question = _item_entry(state, item, faded=state.get("state") == "PRACTISE_FADED")
+    return [question, *entries]
+
+
 def _end(deps: Deps, state: Lesson, reason: Literal["FINISHED", "PAUSED"]) -> Command[Any]:
     row = deps.session.get(TutorSession, uuid.UUID(state["lesson"]))
     if row is not None and row.ended_at is None:
