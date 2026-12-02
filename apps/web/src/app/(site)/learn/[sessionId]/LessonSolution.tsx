@@ -69,7 +69,7 @@ export function LessonSolution({
             </span>
           ))}
           <span
-            className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink motion-safe:transition-[left] motion-safe:duration-700"
+            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink motion-safe:transition-[left] motion-safe:duration-700"
             style={{
               left: x([0, near, far][step] ?? 0) + "%",
               transitionDuration: reduce ? "0s" : undefined,
