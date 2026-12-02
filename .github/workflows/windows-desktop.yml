@@ -27,7 +27,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: pnpm install --frozen-lockfile
+      # With hard links on this runner, TypeScript resolves Node types to a store
+      # file without a .d.ts extension. Copies keep their real package names.
+      - run: pnpm --config.package-import-method=copy install --frozen-lockfile
       - run: uv sync --locked
       - run: pnpm --filter @eddy/desktop dist
       - run: pnpm --filter @eddy/desktop test
