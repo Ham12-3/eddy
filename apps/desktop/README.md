@@ -73,7 +73,7 @@ check uses it).
   program carries the flag only from `dist:preview`) runs the API in its development environment. Without it the tutor refuses to start until the safeguarding help
   script is approved (`SCRIPT_APPROVED` in `services/api`). A build for students must not carry
   the flag.
-- **Local hints.** Choose **Ask for a hint** in a lesson. The bundled model reads the curriculum
+- **Local hints.** Choose **Give me a hint** in a lesson. The bundled model reads the curriculum
   question and topic and selects a written hint. It exits after each request. If it is busy or
   cannot run, the lesson uses its usual hint. Typed chat stays off. The model and runtime
   licences are included in `resources/eddy/hints`.
