@@ -40,7 +40,7 @@ export function AnswerBox({
   const [problem, setProblem] = useState<string | undefined>();
 
   function submit(dontKnow: boolean, answer = latex) {
-    if (dontKnow) {
+    if (dontKnow || !answer.replace(/\\text\{[\s~]*\}/g, "").trim()) {
       onSubmit({ mathjson: null, confidence: 1, dontKnow: true });
       return;
     }
@@ -69,7 +69,7 @@ export function AnswerBox({
     >
       <MathField
         label="Your answer"
-        hint="Choose Text to write words and Maths for fractions or equations. If you show your working, highlight your final answer to check just that part."
+        hint="Choose Text to write ‘My answer is seven because …’ or Maths for fractions. Eddy checks your answer only. You can also highlight your final answer. Leave the box empty to see the answer and count it as incorrect."
         value={latex}
         onChange={(value) => {
           setLatex(value);

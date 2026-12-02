@@ -144,6 +144,17 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByText("That did not work")).toHaveCount(0);
   await expect(page.getByLabel("Your message")).toHaveCount(0);
   await check(page, "desktop-lesson-hint", info.project.name);
+  const checkAnswer = page.getByRole("button", { name: "Check my answer" });
+  if (!(await checkAnswer.isVisible())) {
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await checkAnswer.click();
+  const solution = page.getByRole("region", { name: "Solution" });
+  await expect(solution.getByText("Blank answer counted as incorrect")).toBeVisible();
+  await solution.getByRole("button", { name: "Next step" }).click();
+  await solution.getByRole("button", { name: "Next step" }).click();
+  await expect(solution.getByText(/Correct answer/)).toBeVisible();
+  await check(page, "desktop-blank-explanation", info.project.name);
 
   // My data is about a profile: no email address, and none of the online-only sections.
   await page.goto(`${LOCAL}/settings/my-data`);

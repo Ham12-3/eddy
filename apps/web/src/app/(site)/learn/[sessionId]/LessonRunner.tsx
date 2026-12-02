@@ -19,6 +19,7 @@ import type { Preferences } from "@/lib/session";
 
 import { sendInput, type LessonInput, type LessonOut } from "../actions";
 import { LessonScene } from "./LessonScene";
+import { LessonSolution } from "./LessonSolution";
 
 type Entry = Record<string, unknown> & { type: string; turn?: number };
 
@@ -62,6 +63,17 @@ function OutboxEntry({ entry, preferences }: { entry: Entry; preferences: Prefer
         <Feedback kind="info" title="Not quite">
           <p className="m-0">Let&apos;s look at it together.</p>
         </Feedback>
+      );
+    case "solution":
+      return (
+        <LessonSolution
+          stem={text(entry, "stem")}
+          latex={text(entry, "latex")}
+          method={text(entry, "method")}
+          blank={entry.blank === true}
+          negatives={entry.negatives as { a: number; b: number } | null}
+          reduce={preferences.motion === "reduce"}
+        />
       );
     case "scene":
       return (
@@ -156,7 +168,7 @@ export function LessonRunner({
   }
 
   function answer(submission: AnswerSubmission) {
-    if (submission.mathjson !== null) send({ kind: "answer", mathjson: submission.mathjson });
+    send({ kind: "answer", mathjson: submission.mathjson ?? "" });
   }
 
   const ended = lesson.ended !== null && lesson.ended !== undefined;

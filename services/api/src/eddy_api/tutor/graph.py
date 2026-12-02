@@ -298,7 +298,9 @@ def _say(
     if deps.llm is None:
         result = templated
         if purpose == "hint" and not deps.typed_chat:
-            result = desktop_hints.select(item.stem, item.node_title, templated)
+            result = desktop_hints.select(
+                item.stem, item.node_title, templated, _item(state)["template_id"]
+            )
     else:
         try:
             result = generate(request, llm=deps.llm, maths_core=deps.maths_core)
@@ -390,6 +392,7 @@ def _new_item(
         "node_title": node_row.title,
         "stem": row.stem_markdown,
         "answer": generated["answer"]["mathjson"],
+        "answer_latex": generated["answer"].get("latex"),
         "params": generated["params"],
         "command_word": generated["command_word"],
         "marks": generated["marks"],
@@ -622,6 +625,8 @@ def _read_answer(
     """Checks an answer with maths-core before anything is stored. Returns the check, or the
     command to run instead (safeguarding for text hidden in it, or an unreadable answer)."""
     response = value.get("mathjson")
+    if response == "":
+        return {"correct": False, "codes": []}, None
     for text in safeguarding.strings_in(response):
         hit = safeguarding.tripwire(text)
         if hit and not deps.typed_chat:
@@ -920,6 +925,12 @@ def wait_independent(state: Lesson, runtime: Runtimes) -> Command[Any]:
     check, instead = _read_answer(deps, lesson, value, "wait_independent")
     if instead is not None or check is None:
         return _with_turn(instead or _stay("wait_independent", lesson), lesson)
+    # A deliberate blank has no answer to rate.
+    if value.get("mathjson") == "":
+        return Command(
+            goto="mark",
+            update={"turn": lesson["turn"], "answer": "", "check": check, "confidence": None},
+        )
     # Confidence is asked before correctness is revealed.
     return Command(
         goto="wait_confidence",
@@ -1015,7 +1026,23 @@ def diagnose(state: Lesson, runtime: Runtimes) -> Command[Any]:
             goto="wait_explain",
             update={"state": "EXPLAIN", "outbox": entries, "applied": applied, "scene_shown": True},
         )
-    entry = _say(deps, {**lesson, "state": "FOLLOW_UP"}, "wrong_question", misconception=slip)
+    if not deps.typed_chat or lesson.get("answer") == "":
+        item = _item(lesson)
+        latex = item.get("answer_latex")
+        if latex is None:
+            # Lessons saved by earlier versions predate the formatted answer.
+            latex = deps.maths_core.item(item["template_id"], item["seed"])["answer"]["latex"]
+        entry = _out(
+            lesson,
+            "solution",
+            stem=item["stem"],
+            latex=latex,
+            method=desktop_hints.method(item["template_id"]),
+            blank=lesson.get("answer") == "",
+            negatives=item["params"] if item["template_id"] == "n1-order-negatives" else None,
+        )
+    else:
+        entry = _say(deps, {**lesson, "state": "FOLLOW_UP"}, "wrong_question", misconception=slip)
     return Command(
         goto="wait_follow_up",
         update={"state": "FOLLOW_UP", "outbox": [entry], "applied": applied, "scene_shown": False},
@@ -1160,7 +1187,7 @@ def wait_recheck(state: Lesson, runtime: Runtimes) -> Command[Any]:
             goto="diagnose",
             update={
                 **update,
-                "misconception": codes[0] if codes else state.get("misconception"),
+                "misconception": codes[0] if codes else None,
                 "outbox": [_out(lesson, "marked", correct=False)],
             },
         )

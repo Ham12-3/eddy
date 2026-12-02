@@ -46,6 +46,11 @@ describe("latexToMathJson", () => {
     ["2\\frac12", ["InvisibleOperator", 2, ["Divide", 1, 2]]],
     ["\\frac x2", ["Divide", "x", 2]],
     ["\\sqrt2", ["Sqrt", 2]],
+    [
+      "\\text{I think minus fourteen is smaller than minus ten because it is further left.}",
+      ["Negate", 14],
+    ],
+    ["\\text{My answer is negative twenty-one.}", ["Negate", 21]],
   ])("reads %s", (latex, expected) => {
     expect(latexToMathJson(latex)).toEqual(expected);
   });

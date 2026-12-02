@@ -56,6 +56,24 @@ const MATHS_WORDS: Readonly<Record<string, string>> = {
   eight: "8",
   nine: "9",
   ten: "10",
+  eleven: "11",
+  twelve: "12",
+  thirteen: "13",
+  fourteen: "14",
+  fifteen: "15",
+  sixteen: "16",
+  seventeen: "17",
+  eighteen: "18",
+  nineteen: "19",
+  twenty: "20",
+  thirty: "30",
+  forty: "40",
+  fifty: "50",
+  sixty: "60",
+  seventy: "70",
+  eighty: "80",
+  ninety: "90",
+  negative: "-",
   half: "\\frac{1}{2}",
   plus: "+",
   minus: "-",
@@ -68,8 +86,24 @@ const MATHS_WORDS: Readonly<Record<string, string>> = {
 
 /** Keep text-mode word boundaries. Only mathematical words become marking tokens. */
 function textTokens(input: string, atStart: boolean): Token[] {
-  let words = input.replace(/~|\\ /g, " ").trim();
-  if (atStart) words = words.replace(/^(?:the |my )?answer is\b\s*/i, "");
+  let words = input.replace(/~|\\ /g, " ").replace(/−/g, "-").trim();
+  if (atStart) {
+    words = words
+      .replace(/^I (?:think|got|choose|chose|would choose)\s+/i, "")
+      .replace(
+        /^(?:(?:the |my )?(?:final )?answer|the (?:smaller|larger|greater|bigger) (?:number|value)|it) is\b\s*/i,
+        "",
+      );
+  }
+  words = words
+    .replace(/,?\s*\bbecause\b.*$/i, "")
+    .replace(/\s+is (?:the )?(?:smaller|larger|greater|bigger)(?: number)?(?: than .+)?\.?$/i, "")
+    .replace(/([a-z])\.$/i, "$1")
+    .replace(
+      /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b/gi,
+      (_, tens: string, ones: string) =>
+        String(Number(MATHS_WORDS[tens.toLowerCase()]) + Number(MATHS_WORDS[ones.toLowerCase()])),
+    );
   words = words.replace(/\bdivided by\b/gi, "/");
   return (words.match(/[a-z]+|[0-9.]+|[^\s]/gi) ?? []).flatMap((word) => {
     const lower = word.toLowerCase();
