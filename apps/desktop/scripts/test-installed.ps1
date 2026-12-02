@@ -1,9 +1,10 @@
 # Runs on a fresh Windows runner with no previous Eddy installation or profile.
-param([Parameter(Mandatory)][string]$InstallerDirectory)
+param([Parameter(Mandatory)][string]$InstallerDirectory, [switch]$Preview)
 $ErrorActionPreference = 'Stop'
 
-$installers = @(Get-ChildItem -LiteralPath $InstallerDirectory -Filter 'Eddy-Setup-*.exe' -File)
-if ($installers.Count -ne 1) { throw 'Expected one student installer.' }
+$pattern = if ($Preview) { 'Eddy-Preview-Setup-*.exe' } else { 'Eddy-Setup-*.exe' }
+$installers = @(Get-ChildItem -LiteralPath $InstallerDirectory -Filter $pattern -File)
+if ($installers.Count -ne 1) { throw "Expected one installer matching $pattern." }
 $program = Join-Path $env:LOCALAPPDATA 'Programs/eddy/Eddy.exe'
 $data = Join-Path $env:LOCALAPPDATA 'Eddy/data'
 if ((Test-Path -LiteralPath $program) -or (Test-Path -LiteralPath $data)) {

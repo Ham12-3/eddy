@@ -45,7 +45,7 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: apps/desktop
         env:
-          EDDY_DESKTOP_PREVIEW: '1'
+          EDDY_DESKTOP_PREVIEW: "1"
         run: pnpm exec electron-builder --config electron-builder.config.mjs --win
       - name: Test a lesson with the bundled hint model
         if: github.event_name == 'pull_request'
@@ -60,17 +60,22 @@ jobs:
           retention-days: 7
 
   install:
-    name: Install Eddy and open the profile picker
+    name: Install ${{ matrix.artifact }} and open the profile picker
     needs: build
     runs-on: windows-2022
     timeout-minutes: 15
+    strategy:
+      matrix:
+        artifact: ${{ fromJSON(github.event_name == 'pull_request' && '["Eddy-Windows-installer","Eddy-Windows-preview"]' || '["Eddy-Windows-installer"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: apps/desktop/scripts
       - uses: actions/download-artifact@v4
         with:
-          name: Eddy-Windows-installer
+          name: ${{ matrix.artifact }}
           path: installer
-      - name: Check the installed student app
-        run: ./apps/desktop/scripts/test-installed.ps1 -InstallerDirectory ./installer
+      - name: Check the installed app
+        env:
+          EDDY_ARTIFACT: ${{ matrix.artifact }}
+        run: ./apps/desktop/scripts/test-installed.ps1 -InstallerDirectory ./installer -Preview:($env:EDDY_ARTIFACT -eq 'Eddy-Windows-preview')
