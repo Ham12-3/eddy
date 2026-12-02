@@ -62,7 +62,7 @@ describe(
       startServices({
         resources: resourcesDir,
         dataDir,
-        environment: "development",
+        environment: "production",
         onFailure: (name, reason) => failures.push(`${name}: ${reason}`),
       });
 
@@ -158,7 +158,11 @@ describe(
       assert.equal(lesson.status, 200, JSON.stringify(lesson.body));
       assert.ok(lesson.body.waiting_for.length > 0);
       assert.ok(!lesson.body.waiting_for.includes("message"), "typed chat is off");
-      const input = `/v1/tutor/sessions/${lesson.body.session_id}/input`;
+      const savedLesson = `/v1/tutor/sessions/${lesson.body.session_id}`;
+      const resumed = await api(savedLesson, student);
+      assert.equal(resumed.status, 200, JSON.stringify(resumed.body));
+      assert.equal(resumed.body.session_id, lesson.body.session_id);
+      const input = `${savedLesson}/input`;
       if (!lesson.body.waiting_for.includes("help")) {
         const next = await api(input, student, { kind: "continue" });
         assert.equal(next.status, 200, JSON.stringify(next.body));

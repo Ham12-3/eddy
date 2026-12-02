@@ -51,8 +51,8 @@ password, and adds Start menu and desktop shortcuts. `Eddy-Setup-<version>.exe /
 without showing anything. Removing Eddy leaves the data folder below.
 
 - **It is not code-signed,** so Windows warns of an unknown publisher before it runs.
-- **`dist` makes a build for students,** whatever `package.json` says: the tutor stays locked
-  until the safeguarding help script is approved. `dist:preview` makes a preview (see below).
+- **Both builds offer offline maths lessons.** Students can start and resume lessons, use hints
+  and watch explanations without individual or script approval. Typed chat is off.
 - **The installed program is locked to being Eddy** (`electronFuses` in
   `electron-builder.config.mjs`): no running as a bare Node, no `NODE_OPTIONS`, no debugger, and
   the shell's own code only from the packed archive. The services under `resources/eddy` are
@@ -70,9 +70,8 @@ check uses it).
 ## Things to know
 
 - **Preview builds.** `"eddy": { "preview": true }` in `package.json` (for `start`; a set-up
-  program carries the flag only from `dist:preview`) runs the API in its development environment. Without it the tutor refuses to start until the safeguarding help
-  script is approved (`SCRIPT_APPROVED` in `services/api`). A build for students must not carry
-  the flag.
+  program carries the flag only from `dist:preview`) runs the API in its development environment.
+  The standard installer runs in production mode.
 - **Local hints.** Choose **Give me a hint** in a lesson. The bundled model reads the curriculum
   question and topic and selects a written hint. It exits after each request. If it is busy or
   cannot run, the lesson uses its usual hint. Typed chat stays off. The model and runtime

@@ -143,8 +143,7 @@ async function waitFor(url, name, check, headers = {}, seconds = 90) {
  * @param {string} options.dataDir this install's data: the database, its passwords and logs
  * @param {typeof runWithNode} [options.runNode] what runs the two JavaScript services: this
  *   Node by default, and Electron's own helper processes in the shell
- * @param {"development" | "production"} options.environment `development` for a preview build:
- *   the tutor stays locked in production until the safeguarding script is approved
+ * @param {"development" | "production"} options.environment `development` for a preview build
  * @param {import("./secrets.mjs").Codec} [options.codec] seals the saved database passwords
  * @param {(line: string) => void} [options.log]
  * @param {(stop: () => Promise<void>) => void} [options.onStoppable] given the way to stop

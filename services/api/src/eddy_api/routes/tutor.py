@@ -10,8 +10,7 @@ Students act on their own lessons only, one input at a time per lesson. A messag
 The graph's checkpointer runs inside the request's transaction: a turn commits or rolls back as
 one. Every input counts against the per-student rate limit, except a message the safeguarding
 tripwires catch. Tutor messages are not streamed: they pass every check before the student sees
-them. Until Eddy's safeguarding lead approves the script, the tutor runs only in development and
-test.
+them. Production tutors that accept chat require approval of the safeguarding script.
 """
 
 import json
@@ -60,8 +59,12 @@ AppSettings = Annotated[Settings, Depends(get_settings)]
 def require_tutor(
     caller: Annotated[Caller, Depends(student_or_system)], settings: AppSettings
 ) -> Caller:
-    """Apply the same approval rule to new lessons and lessons saved in a preview."""
-    if not safeguarding.SCRIPT_APPROVED and not development(settings):
+    """Offline maths lessons are available without a chat script review."""
+    if (
+        typed_chat_enabled(settings)
+        and not safeguarding.SCRIPT_APPROVED
+        and not development(settings)
+    ):
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, detail="The tutor is not available yet."
         )

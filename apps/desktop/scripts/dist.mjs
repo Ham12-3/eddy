@@ -1,9 +1,7 @@
 // pnpm --filter @eddy/desktop dist            the set-up program for students
 // pnpm --filter @eddy/desktop dist:preview    the same, as a preview build
 //
-// Builds the current checkout before running electron-builder. A preview build opens the tutor
-// before the safeguarding help script is approved, so it is made only when asked for by name
-// (electron-builder.config.mjs).
+// Builds the current checkout before running electron-builder.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -49,8 +47,6 @@ const built = spawnSync(
   },
 );
 if (built.status === 0) {
-  console.log(
-    preview ? "dist: a PREVIEW build (the tutor is open)." : "dist: a build for students.",
-  );
+  console.log(preview ? "dist: a preview build." : "dist: a build for students.");
 }
 process.exit(built.status ?? 1);

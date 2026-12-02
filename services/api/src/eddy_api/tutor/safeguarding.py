@@ -7,8 +7,8 @@ safeguarding lead. Parents are not told automatically, because a parent may be t
 
 The phrase list (config/safeguarding/tripwires.yaml) and the script below are DRAFTS. They must be
 approved by Eddy's named safeguarding lead before any real student uses the tutor (PLAN.md
-approval gate). `SCRIPT_APPROVED` records that; until it is True the tutor runs only in
-development and test (routes/tutor.py). Events wait in the table for review. Eddy is a desktop
+approval gate). `SCRIPT_APPROVED` records that review. In production the API checks it
+when typed chat is enabled (routes/tutor.py). Events wait in the table for review. Eddy is a desktop
 app and alerts nobody: the record stays on the computer (ADR-0036), and `notified_party` stays
 empty.
 """

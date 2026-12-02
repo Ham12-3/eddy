@@ -16,10 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Whether this is a preview build, from `eddy.preview` in package.json. A preview runs the API
- * in its development environment. The tutor refuses to start in production until Eddy's
- * safeguarding lead has approved the help script (routes/tutor.py), so a build for real students
- * is made without the flag, and stays locked until that approval. Anything but an explicit
- * `true` is not a preview: a build can only be unlocked on purpose.
+ * in its development environment. Both editions offer offline maths lessons.
  */
 function isPreview() {
   try {

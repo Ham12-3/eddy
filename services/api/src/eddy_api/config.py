@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     service_token_public_key_b64: str = ""
     # Where this API runs. Production unless set: `pnpm keys:dev` writes development locally, and
     # only development and test allow the ZDR gate's local-database exception and the tutor's
-    # unapproved safeguarding draft (ADR-0031).
+    # unapproved safeguarding draft for typed chat (ADR-0031).
     eddy_environment: Literal["development", "test", "production"] = "production"
     service_token_issuer: str = "eddy-web"  # noqa: S105 (an identifier, not a secret)
     service_token_audience: str = "eddy-api"  # noqa: S105 (an identifier, not a secret)
