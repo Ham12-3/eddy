@@ -1,8 +1,8 @@
 // pnpm --filter @eddy/desktop dist            the set-up program for students
 // pnpm --filter @eddy/desktop dist:preview    the same, as a preview build
 //
-// Runs electron-builder over what `pnpm build` made. A preview build opens the tutor before the
-// safeguarding help script is approved, so it is made only when asked for by name
+// Builds the current checkout before running electron-builder. A preview build opens the tutor
+// before the safeguarding help script is approved, so it is made only when asked for by name
 // (electron-builder.config.mjs).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -12,9 +12,20 @@ import { desktopDir, resourcesDir } from "./paths.mjs";
 
 const preview = process.argv.includes("--preview");
 
+const rebuilt = spawnSync("pnpm", ["run", "build"], {
+  cwd: desktopDir,
+  stdio: "inherit",
+  shell: true,
+});
+if (rebuilt.status !== 0) {
+  console.error("dist: could not build Eddy. No installer was made.");
+  if (rebuilt.error) console.error(rebuilt.error.message);
+  process.exit(rebuilt.status ?? 1);
+}
+
 for (const part of ["web", "scene-check", "python", "postgres", "data"]) {
   if (!existsSync(path.join(resourcesDir, part))) {
-    console.error(`dist: resources/${part} is missing. Run pnpm --filter @eddy/desktop build.`);
+    console.error(`dist: the build did not produce resources/${part}.`);
     process.exit(1);
   }
 }

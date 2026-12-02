@@ -32,8 +32,9 @@ secret, so another program or Windows account on the computer gets nothing from 
 | Make the set-up program      | `pnpm --filter @eddy/desktop dist`      |
 | The same, as a preview       | `pnpm --filter @eddy/desktop dist:preview` |
 
-The build writes to `resources/` (about 250 MB) and keeps downloads in `.cache/`; both are
-git-ignored. `build:postgres` downloads the official Windows binaries (317 MB) once and checks
+The build needs Python 3.12 and uv. It checks that PyInstaller can run before replacing the
+Python programs. The build writes to `resources/` (about 250 MB) and keeps downloads in `.cache/`.
+Git ignores both folders. `build:postgres` downloads the official Windows binaries (317 MB) once and checks
 them against a SHA-256 fixed in `scripts/fetch-postgres.mjs`. The tests skip any part that has
 not been built, so `pnpm check` passes on a fresh clone. `test:app` starts a database and every
 service, so it is not part of `pnpm check`: run it by itself, on a quiet machine.
@@ -42,7 +43,8 @@ service, so it is not part of `pnpm check`: run it by itself, on a quiet machine
 
 `dist` packs the shell and `resources/` into `release/Eddy-Setup-<version>.exe` (about 203 MB;
 `dist:preview` makes `Eddy-Preview-Setup-<version>.exe`;
-`release/` is git-ignored). Build every part first. It installs to
+`release/` is git-ignored). Both commands rebuild Eddy before packaging. If the build fails,
+they leave any existing installer in `release/` in place. The installer uses
 `%LOCALAPPDATA%\Programs\eddy` for the Windows account that runs it, with no administrator
 password, and adds Start menu and desktop shortcuts. `Eddy-Setup-<version>.exe /S` installs
 without showing anything. Removing Eddy leaves the data folder below.

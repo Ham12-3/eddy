@@ -59,7 +59,11 @@
   "pnpm": {
     "overrides": {
       "cross-spawn@>=7.0.0 <7.1.0": "7.1.2",
+      "tar@>=7.5.22 <8.0.0": "8.0.0",
       "ws@>=8.0.0 <8.23.0": "8.23.0"
+    },
+    "patchedDependencies": {
+      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch"
     }
   }
 }

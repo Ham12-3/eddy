@@ -1284,11 +1284,21 @@ def test_a_maths_core_failure_rolls_the_turn_back(seeded: Session) -> None:
 
 
 def test_the_tutor_waits_for_the_safeguarding_lead_outside_development(seeded: Session) -> None:
+    learner = student(seeded)
+    headers = token(str(learner))
+    with client_for(seeded, environment="development") as preview:
+        lesson = f"/v1/tutor/sessions/{begin(preview, learner)}"
+        saved = preview.get(lesson, headers=headers).json()
     with client_for(seeded, environment="production") as client:
-        refused = client.post(
-            "/v1/tutor/sessions", json={"node": "N1"}, headers=token(str(student(seeded)))
-        )
-        assert refused.status_code == 503
+        for response in (
+            client.post("/v1/tutor/sessions", json={"node": "N1"}, headers=headers),
+            client.get(lesson, headers=headers),
+            client.post(f"{lesson}/input", json={"kind": "continue"}, headers=headers),
+        ):
+            assert response.status_code == 503
+            assert response.json()["detail"] == "The tutor is not available yet."
+    with client_for(seeded, environment="development") as preview:
+        assert preview.get(lesson, headers=headers).json() == saved
 
 
 # The pedagogy suite.

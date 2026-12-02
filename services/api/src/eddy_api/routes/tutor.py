@@ -54,8 +54,21 @@ from eddy_api.tutor.ratelimit import Limiter, MemoryLimiter
 router = APIRouter(prefix="/v1/tutor", tags=["tutor"])
 DbSession = Annotated[Session, Depends(get_session)]
 student_or_system = require_roles("student", "system")
-StudentOrSystem = Annotated[Caller, Depends(student_or_system)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def require_tutor(
+    caller: Annotated[Caller, Depends(student_or_system)], settings: AppSettings
+) -> Caller:
+    """Apply the same approval rule to new lessons and lessons saved in a preview."""
+    if not safeguarding.SCRIPT_APPROVED and not development(settings):
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, detail="The tutor is not available yet."
+        )
+    return caller
+
+
+TutorCaller = Annotated[Caller, Depends(require_tutor)]
 
 MAX_ANSWER_BYTES = 4096
 MAX_ANSWER_DEPTH = 24
@@ -252,16 +265,11 @@ def _run(
 @router.post("/sessions", operation_id="startTutorSession")
 def start(
     body: StartIn,
-    caller: StudentOrSystem,
+    caller: TutorCaller,
     session: DbSession,
     services: Services,
     settings: AppSettings,
 ) -> LessonOut:
-    if not safeguarding.SCRIPT_APPROVED and not development(settings):
-        # The safeguarding script and tripwires are drafts until Eddy's lead approves them.
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, detail="The tutor is not available yet."
-        )
     if caller.role == "student":
         student = uuid.UUID(caller.subject)
     elif body.student_id is not None:
@@ -347,7 +355,7 @@ def _after_safeguarding(session: Session, row: TutorSession, body: InputIn) -> L
 def send(
     session_id: uuid.UUID,
     body: InputIn,
-    caller: StudentOrSystem,
+    caller: TutorCaller,
     session: DbSession,
     services: Services,
     settings: AppSettings,
@@ -416,7 +424,7 @@ def send(
 
 @router.get("/sessions/{session_id}", operation_id="getTutorSession")
 def read(
-    session_id: uuid.UUID, caller: StudentOrSystem, session: DbSession, services: Services
+    session_id: uuid.UUID, caller: TutorCaller, session: DbSession, services: Services
 ) -> LessonOut:
     row = session.get(TutorSession, session_id)
     if row is None or not _owned(caller, row.student_id):

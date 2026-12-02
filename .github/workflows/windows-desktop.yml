@@ -1,0 +1,56 @@
+name: Windows desktop
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the student installer
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @eddy/desktop dist
+      - run: pnpm --filter @eddy/desktop test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eddy-Windows-installer
+          path: apps/desktop/release/Eddy-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  install:
+    name: Install Eddy and open the profile picker
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/desktop/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: Eddy-Windows-installer
+          path: installer
+      - name: Check the installed student app
+        run: ./apps/desktop/scripts/test-installed.ps1 -InstallerDirectory ./installer
