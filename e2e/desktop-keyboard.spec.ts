@@ -61,8 +61,9 @@ test("the desktop app's core journey works by keyboard alone", async ({ page }, 
   await page.keyboard.press("Enter");
 
   await expect(page.getByText(/Question 1 of up to/)).toBeVisible({ timeout: 30_000 });
-  await tabTo(page, page.locator("math-field"));
-  await page.keyboard.type("7");
+  await tabTo(page, page.getByRole("button", { name: "Text", exact: true }));
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("The answer is seven");
   // A radio group is one Tab stop; the arrow keys choose within it.
   await tabTo(page, page.getByRole("radio", { name: "Guessing" }));
   await page.keyboard.press("ArrowRight");

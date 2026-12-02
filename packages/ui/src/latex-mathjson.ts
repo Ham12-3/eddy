@@ -30,6 +30,62 @@ const IGNORED = new Set(["\\,", "\\;", "\\:", "\\!", "\\ ", "\\left", "\\right",
 
 type Token = string;
 
+const UNIT_NAMES: Readonly<Record<string, string>> = {
+  millimetre: "mm",
+  centimetre: "cm",
+  metre: "m",
+  kilometre: "km",
+  gram: "g",
+  kilogram: "kg",
+  millilitre: "ml",
+  litre: "l",
+  second: "s",
+  minute: "min",
+  hour: "h",
+};
+
+const MATHS_WORDS: Readonly<Record<string, string>> = {
+  zero: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+  half: "\\frac{1}{2}",
+  plus: "+",
+  minus: "-",
+  times: "*",
+  over: "/",
+  equals: "=",
+  squared: "^{2}",
+  cubed: "^{3}",
+};
+
+/** Keep text-mode word boundaries. Only mathematical words become marking tokens. */
+function textTokens(input: string, atStart: boolean): Token[] {
+  let words = input.replace(/~|\\ /g, " ").trim();
+  if (atStart) words = words.replace(/^(?:the |my )?answer is\b\s*/i, "");
+  words = words.replace(/\bdivided by\b/gi, "/");
+  return (words.match(/[a-z]+|[0-9.]+|[^\s]/gi) ?? []).flatMap((word) => {
+    const lower = word.toLowerCase();
+    if (UNITS.has(word)) return tokenize(word);
+    const singular = lower.replace(/s$/, "");
+    if (Object.hasOwn(UNIT_NAMES, singular)) return tokenize(UNIT_NAMES[singular]!);
+    if (Object.hasOwn(MATHS_WORDS, lower)) return tokenize(MATHS_WORDS[lower]!);
+    if (/^[a-z]$/i.test(word) || /^[0-9.]+$/.test(word) || /^[+*/^%=():,<>-]$/.test(word)) {
+      return word === "%" ? ["\\%"] : tokenize(word);
+    }
+    throw new LatexError(
+      "Highlight the final maths in your working, then choose Check selected answer.",
+    );
+  });
+}
+
 function tokenize(latex: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
@@ -40,6 +96,12 @@ function tokenize(latex: string): Token[] {
       continue;
     }
     if (ch === "\\") {
+      const text = /^\\text\{([^{}]*)\}/.exec(latex.slice(i));
+      if (text) {
+        tokens.push(...textTokens(text[1]!, tokens.length === 0));
+        i += text[0].length;
+        continue;
+      }
       const word = /^\\([A-Za-z]+|.)/.exec(latex.slice(i));
       if (!word) throw new LatexError("That answer could not be read.");
       tokens.push(word[0]);
@@ -360,5 +422,10 @@ class Parser {
 
 /** The MathJSON for what the student typed, or a LatexError with a message to show them. */
 export function latexToMathJson(latex: string): MathJson {
+  if (
+    /^(?:\\(?:emptyset|varnothing)|\\text\{\s*no(?:\s|~|\\ )+solutions?\s*\})$/i.test(latex.trim())
+  ) {
+    return "EmptySet";
+  }
   return new Parser(tokenize(latex)).parse();
 }

@@ -35,17 +35,18 @@ export function AnswerBox({
   askConfidence?: boolean;
 }) {
   const [latex, setLatex] = useState("");
+  const [selection, setSelection] = useState("");
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [problem, setProblem] = useState<string | undefined>();
 
-  function submit(dontKnow: boolean) {
+  function submit(dontKnow: boolean, answer = latex) {
     if (dontKnow) {
       onSubmit({ mathjson: null, confidence: 1, dontKnow: true });
       return;
     }
     let mathjson: MathJson;
     try {
-      mathjson = latexToMathJson(latex);
+      mathjson = latexToMathJson(answer);
     } catch (caught) {
       setProblem(caught instanceof LatexError ? caught.message : "That answer could not be read.");
       return;
@@ -68,9 +69,13 @@ export function AnswerBox({
     >
       <MathField
         label="Your answer"
-        hint="Type it, or use the maths keys on a phone or tablet."
+        hint="Choose Text to write words and Maths for fractions or equations. If you show your working, highlight your final answer to check just that part."
         value={latex}
-        onChange={setLatex}
+        onChange={(value) => {
+          setLatex(value);
+          setProblem(undefined);
+        }}
+        onSelectAnswer={setSelection}
         error={problem ?? error}
       />
       {askConfidence ? (
@@ -80,6 +85,16 @@ export function AnswerBox({
         <Button type="submit" variant="accent" busy={busy}>
           Check my answer
         </Button>
+        {selection && (
+          <Button
+            variant="secondary"
+            busy={busy}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => submit(false, selection)}
+          >
+            Check selected answer
+          </Button>
+        )}
         {allowDontKnow ? (
           <Button type="button" variant="quiet" busy={busy} onClick={() => submit(true)}>
             I do not know this yet
