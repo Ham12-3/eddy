@@ -41,7 +41,8 @@ export function LessonSolution({
 
   useEffect(() => {
     if (reduce || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = panel.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+    const frames = [{ transform: "translateY(6px)" }, { transform: "translateY(0)" }];
+    const animation = panel.current?.animate(frames, { duration: 300, easing: "ease-out" });
     return () => animation?.cancel();
   }, [step, reduce]);
 
