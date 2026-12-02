@@ -3,7 +3,7 @@ name: Windows desktop
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, build/lessons-80102ec]
 
 permissions:
   contents: read
