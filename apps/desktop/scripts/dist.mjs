@@ -23,7 +23,15 @@ if (rebuilt.status !== 0) {
   process.exit(rebuilt.status ?? 1);
 }
 
-for (const part of ["web", "scene-check", "python", "postgres", "data"]) {
+for (const part of [
+  "web",
+  "scene-check",
+  "python",
+  "postgres",
+  "data",
+  "hints/model.gguf",
+  "hints/llama-completion.exe",
+]) {
   if (!existsSync(path.join(resourcesDir, part))) {
     console.error(`dist: the build did not produce resources/${part}.`);
     process.exit(1);

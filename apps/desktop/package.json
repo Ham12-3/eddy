@@ -9,7 +9,8 @@
     "preview": true
   },
   "scripts": {
-    "build": "pnpm build:python && pnpm build:shell && pnpm build:scene-check && pnpm build:web && pnpm build:postgres",
+    "build": "pnpm build:hints && pnpm build:python && pnpm build:shell && pnpm build:scene-check && pnpm build:web && pnpm build:postgres",
+    "build:hints": "uv run --locked python scripts/build-hints.py",
     "build:shell": "node scripts/build-shell.mjs",
     "build:scene-check": "node scripts/build-scene-check.mjs",
     "build:web": "node scripts/build-web.mjs",

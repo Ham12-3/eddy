@@ -360,6 +360,7 @@ export async function startServices({
     /** @type {NodeJS.ProcessEnv} What the API, its worker and its set-up share. */
     const apiEnv = {
       EDDY_HOME: path.join(resources, "data"),
+      EDDY_HINT_DIR: path.join(resources, "hints"),
       EDDY_LOCAL_MODE: "1",
       EDDY_ENVIRONMENT: environment,
       RUNTIME_DATABASE_URL: databaseUrl({
@@ -368,8 +369,7 @@ export async function startServices({
         port: ports.postgres,
         database: DATABASE,
       }),
-      // No Redis, no Claude and no local model: limits are counted in the API process, no key
-      // is ever set, and typed chat stays off.
+      // Hint selection uses the bundled executable. Typed chat stays off.
       ANTHROPIC_API_KEY: "",
       LLM_PROVIDER: "anthropic",
     };

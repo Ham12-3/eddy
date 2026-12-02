@@ -325,10 +325,10 @@ def test_the_desktop_notice_has_its_own_version(desktop: TestClient, online: Tes
     created = make(desktop)
     student = token(str(created["id"]), "student")
     old = {"notice_key": "privacy", "version": "0.2.0"}
-    new = {"notice_key": "privacy", "version": "0.6.0"}
+    new = {"notice_key": "privacy", "version": "0.7.0"}
     assert desktop.post("/v1/me/notices", json=old, headers=student).status_code == 422
     acked = desktop.post("/v1/me/notices", json=new, headers=student)
-    assert [n["version"] for n in acked.json()["notices"]] == ["0.6.0"]
+    assert [n["version"] for n in acked.json()["notices"]] == ["0.7.0"]
     assert online.post("/v1/me/notices", json=new, headers=student).status_code == 422
 
 
@@ -403,7 +403,7 @@ def test_rate_limits_are_counted_in_this_process() -> None:
 
 # A progress summary for a parent or carer at the same computer.
 
-NOTICE = {"notice_key": "privacy", "version": "0.6.0"}
+NOTICE = {"notice_key": "privacy", "version": "0.7.0"}
 SHARE = "/v1/local/me/parent-view"
 
 

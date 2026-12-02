@@ -50,7 +50,7 @@ from eddy_api.learner.mastery import SECURED
 from eddy_api.llm.client import Llm, LlmUnavailableError
 from eddy_api.scenes.services import MathsCoreClient, SceneCheckClient, SceneServiceError
 from eddy_api.scenes.variants import serve_now
-from eddy_api.tutor import learner_store, safeguarding
+from eddy_api.tutor import desktop_hints, learner_store, safeguarding
 from eddy_api.tutor.states import ITEMS_PER_SESSION, State, next_hint_level
 from eddy_api.tutor.turn import (
     ItemContext,
@@ -297,6 +297,8 @@ def _say(
     )
     if deps.llm is None:
         result = templated
+        if purpose == "hint" and not deps.typed_chat:
+            result = desktop_hints.select(item.stem, item.node_title, templated)
     else:
         try:
             result = generate(request, llm=deps.llm, maths_core=deps.maths_core)

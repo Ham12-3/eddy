@@ -41,6 +41,24 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+      - name: Package the Windows preview for this pull request
+        if: github.event_name == 'pull_request'
+        working-directory: apps/desktop
+        env:
+          EDDY_DESKTOP_PREVIEW: '1'
+        run: pnpm exec electron-builder --config electron-builder.config.mjs --win
+      - name: Test a lesson with the bundled hint model
+        if: github.event_name == 'pull_request'
+        run: pnpm --filter @eddy/desktop test:app
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: Eddy-Windows-preview
+          path: apps/desktop/release/Eddy-Preview-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
   install:
     name: Install Eddy and open the profile picker
     needs: build

@@ -158,6 +158,21 @@ describe(
       assert.equal(lesson.status, 200, JSON.stringify(lesson.body));
       assert.ok(lesson.body.waiting_for.length > 0);
       assert.ok(!lesson.body.waiting_for.includes("message"), "typed chat is off");
+      const input = `/v1/tutor/sessions/${lesson.body.session_id}/input`;
+      if (!lesson.body.waiting_for.includes("help")) {
+        const next = await api(input, student, { kind: "continue" });
+        assert.equal(next.status, 200, JSON.stringify(next.body));
+        assert.ok(next.body.waiting_for.includes("help"));
+      }
+      const hint = await api(input, student, { kind: "help" });
+      assert.equal(hint.status, 200, JSON.stringify(hint.body));
+      assert.ok(
+        hint.body.outbox.some(
+          (/** @type {{kind?: string, source?: string}} */ entry) =>
+            entry.kind === "hint" && entry.source === "model",
+        ),
+        "the packaged model selected a lesson hint",
+      );
     });
 
     it("runs the privacy jobs: the worker is alive and has done its first round", () => {

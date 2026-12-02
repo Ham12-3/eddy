@@ -72,7 +72,9 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByText("On this computer, and nowhere else.")).toBeVisible();
   await expect(page.getByText("Anthropic")).toHaveCount(0);
   await expect(page.getByText("There is nowhere to type a message.")).toBeVisible();
-  await expect(page.getByText("No AI model runs while you use Eddy")).toBeVisible();
+  await expect(
+    page.getByText("It only sees the question and its topic.", { exact: false }),
+  ).toBeVisible();
   await expect(page.getByText("anyone who uses this computer can open your profile")).toBeVisible();
   await check(page, "desktop-privacy", info.project.name);
   await page.getByRole("button", { name: "I have read this" }).click();
@@ -112,7 +114,7 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByRole("button", { name: /send/i })).toHaveCount(0);
   await check(page, "desktop-concern", info.project.name);
   await page.goto(`${LOCAL}/privacy/full`);
-  await expect(page.getByText("Version 0.6.0.")).toBeVisible();
+  await expect(page.getByText("Version 0.7.0.")).toBeVisible();
   await check(page, "desktop-privacy-full", info.project.name);
 
   // A lesson with typed chat off: answers and hints, and nowhere to type a message.

@@ -1,7 +1,6 @@
 # Eddy desktop
 
-The desktop app (ADR-0036): one window, and every service on this computer. No internet, no
-accounts, no AI model. Windows only for now.
+Eddy runs on Windows. Lessons and hint selection work offline.
 
 ## What runs
 
@@ -11,6 +10,7 @@ accounts, no AI model. Windows only for now.
 | Web         | `apps/web` as a standalone Next.js server       | `build:web`         |
 | API, worker | `services/api` as `eddy-api.exe`                | `build:python`      |
 | Maths       | `services/maths-core` as `eddy-maths.exe`       | `build:python`      |
+| Hints       | LiquidAI model with the llama.cpp CPU runtime   | `build:hints`       |
 | Scenes      | `workers/scene-check` as one file, no browser   | `build:scene-check` |
 | Database    | PostgreSQL 16.15, a private copy                | `build:postgres`    |
 | Data        | `config/`, `prompts/`, `curriculum/`, migrations | `build:python`      |
@@ -33,7 +33,8 @@ secret, so another program or Windows account on the computer gets nothing from 
 | The same, as a preview       | `pnpm --filter @eddy/desktop dist:preview` |
 
 The build needs Python 3.12 and uv. It checks that PyInstaller can run before replacing the
-Python programs. The build writes to `resources/` (about 250 MB) and keeps downloads in `.cache/`.
+Python programs. The build writes to `resources/` and keeps downloads in `.cache/`.
+`build:hints` verifies the model, licences and Windows runtime against pinned checksums.
 Git ignores both folders. `build:postgres` downloads the official Windows binaries (317 MB) once and checks
 them against a SHA-256 fixed in `scripts/fetch-postgres.mjs`. The tests skip any part that has
 not been built, so `pnpm check` passes on a fresh clone. `test:app` starts a database and every
@@ -41,9 +42,9 @@ service, so it is not part of `pnpm check`: run it by itself, on a quiet machine
 
 ## The set-up program
 
-`dist` packs the shell and `resources/` into `release/Eddy-Setup-<version>.exe` (about 203 MB;
-`dist:preview` makes `Eddy-Preview-Setup-<version>.exe`;
-`release/` is git-ignored). Both commands rebuild Eddy before packaging. If the build fails,
+`dist` packs the shell and `resources/` into `release/Eddy-Setup-<version>.exe`.
+`dist:preview` makes `Eddy-Preview-Setup-<version>.exe`.
+Both commands rebuild Eddy before packaging. If the build fails,
 they leave any existing installer in `release/` in place. The installer uses
 `%LOCALAPPDATA%\Programs\eddy` for the Windows account that runs it, with no administrator
 password, and adds Start menu and desktop shortcuts. `Eddy-Setup-<version>.exe /S` installs
@@ -72,7 +73,10 @@ check uses it).
   program carries the flag only from `dist:preview`) runs the API in its development environment. Without it the tutor refuses to start until the safeguarding help
   script is approved (`SCRIPT_APPROVED` in `services/api`). A build for students must not carry
   the flag.
-- **Typed chat is off.** A lesson takes answers and hint requests only. No model is shipped.
+- **Local hints.** Choose **Ask for a hint** in a lesson. The bundled model reads the curriculum
+  question and topic and selects a written hint. It exits after each request. If it is busy or
+  cannot run, the lesson uses its usual hint. Typed chat stays off. The model and runtime
+  licences are included in `resources/eddy/hints`.
 - **Build check.** `EDDY_DESKTOP_SMOKE=<file.png>` opens the app, saves one picture of the
   window and closes it. An installed copy ignores it.
 - **Ended, not closed.** If the shell is ended from outside (Task Manager, a crash), Windows ends

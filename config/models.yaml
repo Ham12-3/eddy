@@ -32,9 +32,14 @@ routes:
     thinking: adaptive
     effort: medium
 
-# The desktop app's local model (ADR-0036): a GGUF file served on the student's own computer by
-# llama.cpp, for the routes listed. Tier L scenes have no local model. The temperature here is
-# given to the model server when it starts; requests never carry sampling settings.
+# The Windows installer ships these weights for offline selection of written hints.
+desktop_hint:
+  model: LFM2.5-350M-QAD-Q4_0
+  repository: LiquidAI/LFM2.5-350M-GGUF
+  revision: 657e078c94084481950a2d555a941481f715536b
+  sha256: 3d10b6ab8fc91a919534b9558e266255aca0bbc7f6d015963599aa9e74e05b1d
+
+# Optional local server for development and evaluation of the full tutor and safety routes.
 local:
   model: granite-4.0-micro-q4 # IBM Granite 4.0 Micro, Apache 2.0, from IBM's own GGUF files
   file: granite-4.0-micro-Q4_K_M.gguf
