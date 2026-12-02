@@ -55,6 +55,20 @@ test("a student answers starter questions, takes a lesson, then sees review and 
     await ready.click({ timeout: 5_000 }).catch(() => undefined);
   }
   await expect(answer).toBeVisible();
+  const lessonUrl = page.url();
+  const question = page.getByRole("region", { name: "Question", exact: true });
+  const prompt = await question.last().innerText();
+  const messages = page.getByText("Eddy", { exact: true });
+  const beforeHint = await messages.count();
+  await page.getByRole("button", { name: "Give me a hint" }).click();
+  await expect(messages).toHaveCount(beforeHint + 1, { timeout: 30_000 });
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.locator('a[href^="/learn/"]').filter({ hasText: "Carry on" }).click();
+  await expect(page).toHaveURL(lessonUrl);
+  await expect(question).toHaveCount(1);
+  await expect(question).toHaveText(prompt, { useInnerText: true });
+  await expect(answer).toBeVisible();
+  await check(page, "desktop-resumed-question", info.project.name);
   await answer.evaluate((element: HTMLElement & { value: string }) => {
     element.value = "123456";
     element.dispatchEvent(new Event("input", { bubbles: true }));
