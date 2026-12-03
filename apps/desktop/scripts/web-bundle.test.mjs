@@ -105,7 +105,8 @@ describe("the web server bundle", { skip: !existsSync(app) && "not built" }, () 
     const page = await fetch(`${base}/privacy`);
     assert.equal(page.status, 200);
     const html = await page.text();
-    assert.match(html, /There is nowhere to type a message/);
+    assert.match(html, /You can write a reply in English/);
+    assert.match(html, /Your words stay in the lesson window/);
     const stylesheet = /\/_next\/static\/[^"]+\.css/.exec(html)?.[0];
     assert.ok(stylesheet, "the page links a stylesheet");
     assert.equal((await fetch(`${base}${stylesheet}`)).status, 200);
