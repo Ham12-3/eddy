@@ -109,6 +109,13 @@ async function createWindow() {
       devTools: !app.isPackaged,
     },
   });
+  // A close request can arrive while the profile page is still loading. Begin shutdown
+  // before the renderer disappears, so an interrupted load cannot open an error dialog.
+  created.on("close", (event) => {
+    if (quitting) return;
+    event.preventDefault();
+    setImmediate(() => app.quit());
+  });
   created.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   created.webContents.on("will-navigate", (event, url) => {
     if (!allowed(url)) event.preventDefault();
