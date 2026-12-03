@@ -463,3 +463,13 @@ export function latexToMathJson(latex: string): MathJson {
   }
   return new Parser(tokenize(latex)).parse();
 }
+
+/** A plain English reply can give working first and the conclusion at the end. */
+export function englishAnswerToMathJson(reply: string): MathJson {
+  const words = reply.trim().replaceAll("−", "-").replace(/[.!]$/, "");
+  if (/^no solutions?$/i.test(words)) return "EmptySet";
+  const parts = words.split(
+    /(?:,?\s+so\s+|[.;]\s*)(?=(?:I (?:think|got)|(?:the |my )?(?:final )?answer is|it is)\b)/i,
+  );
+  return new Parser(textTokens(parts.at(-1) ?? words, true)).parse();
+}

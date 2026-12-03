@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { LatexError, latexToMathJson } from "./latex-mathjson";
+import { englishAnswerToMathJson, LatexError, latexToMathJson } from "./latex-mathjson";
+
+describe("English replies to a hint", () => {
+  it.each([
+    ["I think minus fourteen is smaller because it is further left.", ["Negate", 14]],
+    ["I used the number line, so my answer is negative ten.", ["Negate", 10]],
+    ["I counted the squares. My final answer is twenty-one!", 21],
+    ["I got 0.25", { num: "0.25" }],
+  ])("reads %s", (input, expected) => {
+    expect(englishAnswerToMathJson(String(input))).toEqual(expected);
+  });
+  it.each(["I moved left on the number line", "What do I do with the 2 numbers?", "I don't know"])(
+    "leaves %s as working for a hint",
+    (input) => {
+      expect(() => englishAnswerToMathJson(input)).toThrow(LatexError);
+    },
+  );
+});
 
 describe("latexToMathJson", () => {
   it.each([

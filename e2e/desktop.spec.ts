@@ -71,7 +71,7 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByRole("heading", { name: "Before you start: your privacy" })).toBeVisible();
   await expect(page.getByText("On this computer, and nowhere else.")).toBeVisible();
   await expect(page.getByText("Anthropic")).toHaveCount(0);
-  await expect(page.getByText("There is nowhere to type a message.")).toBeVisible();
+  await expect(page.getByText(/You can write a reply in English/)).toBeVisible();
   await expect(
     page.getByText("It only sees the question and its topic.", { exact: false }),
   ).toBeVisible();
@@ -151,8 +151,11 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await checkAnswer.click();
   const solution = page.getByRole("region", { name: "Solution" });
   await expect(solution.getByText("Blank answer counted as incorrect")).toBeVisible();
-  await solution.getByRole("button", { name: "Next step" }).click();
-  await solution.getByRole("button", { name: "Next step" }).click();
+  if (info.project.name.includes("reduced-motion")) {
+    await expect(solution.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+    await solution.getByRole("button", { name: "Next step" }).click();
+    await solution.getByRole("button", { name: "Next step" }).click();
+  }
   await expect(solution.getByText(/Correct answer/)).toBeVisible();
   await check(page, "desktop-blank-explanation", info.project.name);
 

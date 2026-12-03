@@ -12,6 +12,7 @@ export function LessonSolution({
   blank,
   negatives,
   reduce,
+  autoPlay = false,
 }: {
   stem: string;
   latex: string;
@@ -19,9 +20,16 @@ export function LessonSolution({
   blank: boolean;
   negatives: { a: number; b: number } | null;
   reduce: boolean;
+  autoPlay?: boolean;
 }) {
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(
+    () =>
+      autoPlay &&
+      !reduce &&
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const panel = useRef<HTMLDivElement>(null);
   const far = negatives ? Math.max(negatives.a, negatives.b) : 0;
   const near = negatives ? Math.min(negatives.a, negatives.b) : 0;
@@ -93,7 +101,7 @@ export function LessonSolution({
             <p>
               {negatives
                 ? `Move another ${far - near} places left to reach −${far}. It is further left, so it is smaller.`
-                : method}
+                : "Check your result against the question."}
             </p>
             <p className="font-semibold">
               Correct answer <Maths latex={latex} />
