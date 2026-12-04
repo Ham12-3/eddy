@@ -693,6 +693,8 @@ export interface components {
         };
         /** InputIn */
         InputIn: {
+            /** Item Id */
+            item_id?: string | null;
             /**
              * Kind
              * @enum {string}

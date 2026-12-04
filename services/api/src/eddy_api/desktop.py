@@ -137,7 +137,8 @@ def shipped_pg_ctl() -> str | None:
     such folder, so the shell names it (EDDY_PG_CTL).
     """
     if getattr(sys, "frozen", False):
-        shipped = Path(sys.executable).resolve().parents[2] / "postgres" / "bin" / "pg_ctl.exe"
+        name = "pg_ctl.exe" if os.name == "nt" else "pg_ctl"
+        shipped = Path(sys.executable).resolve().parents[2] / "postgres" / "bin" / name
         return str(shipped) if shipped.is_file() else None
     return os.environ.get("EDDY_PG_CTL") or None
 

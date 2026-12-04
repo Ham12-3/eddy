@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { cacheDir, desktopDir, repoRoot, resourcesDir } from "./paths.mjs";
+import { executable } from "../src/postgres.mjs";
 
 const dist = path.join(resourcesDir, "python");
 const work = path.join(cacheDir, "pyinstaller");
@@ -78,7 +79,7 @@ for (const program of programs) {
     path.join(desktopDir, "python", program.entry),
   ]);
   if (built.status !== 0) process.exit(built.status ?? 1);
-  const exe = path.join(staging, program.name, `${program.name}.exe`);
+  const exe = path.join(staging, program.name, executable(program.name));
   if (!existsSync(exe)) {
     console.error(`python: ${exe} was not made`);
     process.exit(1);

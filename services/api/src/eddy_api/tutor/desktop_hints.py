@@ -186,7 +186,7 @@ def select(stem: str, topic: str, fallback: TurnResult, template: str = "") -> T
         env = {key: os.environ[key] for key in ("SystemRoot", "TEMP", "TMP") if key in os.environ}
         process = subprocess.run(  # noqa: S603 (fixed local executable with separate arguments)
             [
-                str(root / "llama-completion.exe"),
+                str(root / ("llama-completion.exe" if os.name == "nt" else "llama-completion")),
                 "--offline",
                 "-m",
                 str(root / "model.gguf"),

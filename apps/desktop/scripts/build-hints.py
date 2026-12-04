@@ -1,7 +1,9 @@
-"""Prepare the offline Windows hint model. Only the build machine fetches assets."""
+"""Prepare the offline hint model and its native runtime."""
 
 import hashlib
+import os
 import shutil
+import sys
 from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
@@ -51,6 +53,17 @@ def main() -> None:
     }
     for name, (url, sha) in files.items():
         shutil.copyfile(asset(name, url, sha), DEST / name)
+    if sys.platform == "darwin":
+        runtime = shutil.which(os.environ.get("EDDY_LLAMA_COMPLETION", "llama-completion"))
+        if not runtime:
+            raise SystemExit("Install llama-completion or set EDDY_LLAMA_COMPLETION to its path.")
+        target = DEST / "llama-completion"
+        if target.is_symlink():
+            target.unlink()
+        target.symlink_to(Path(runtime).resolve())
+        (DEST / "model-name.txt").write_text(model["model"], encoding="utf8")
+        print(f"Prepared {model['model']} for local Mac development.")
+        return
     archive = asset(
         "runtime.zip", RUNTIME, "bef517fbed4bc174c9668bc153554726fc3094635af475bf57f2956fc8003046"
     )

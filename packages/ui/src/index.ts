@@ -66,4 +66,9 @@ export { Toggle, type ToggleProps } from "./components/Toggle";
 export { WorkingPad, type WorkingPadProps } from "./components/WorkingPad";
 
 // LaTeX from the maths field to the MathJSON maths-core checks (ADR-0004)
-export { LatexError, latexToMathJson, type MathJson } from "./latex-mathjson";
+export {
+  englishAnswerToMathJson,
+  LatexError,
+  latexToMathJson,
+  type MathJson,
+} from "./latex-mathjson";

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import {
   clusterIsReady,
   databaseUrl,
+  executable,
   initCluster,
   OWNER,
   startPostgres,
@@ -99,6 +100,7 @@ export function baseEnv(source = process.env) {
     "APPDATA",
     "LOCALAPPDATA",
     "COMSPEC",
+    ...(process.platform === "darwin" ? ["HOME", "TMPDIR"] : []),
     "NUMBER_OF_PROCESSORS",
     "PROCESSOR_ARCHITECTURE",
   ]) {
@@ -320,7 +322,7 @@ export async function startServices({
     // Each port is chosen just before its service takes it, so there is little time for
     // another program to take it first.
     ports.postgres = await freePort();
-    const api = path.join(resources, "python", "eddy-api", "eddy-api.exe");
+    const api = path.join(resources, "python", "eddy-api", executable("eddy-api"));
     // If this process is ended, not closed (Task Manager, a crash), Windows ends the programs
     // it started with it, but not the database: PostgreSQL is started through its own launcher.
     // So one small program is started apart from this one. It holds a pipe from here and waits;
@@ -329,7 +331,7 @@ export async function startServices({
       env: {
         ...env,
         EDDY_EXIT_WITH_PARENT: "1",
-        EDDY_PG_CTL: path.join(binDir, "pg_ctl.exe"),
+        EDDY_PG_CTL: path.join(binDir, executable("pg_ctl")),
         EDDY_PG_DATA: cluster,
         // It stops only the database of this launch: one that Eddy, opened again, has since
         // started in the same folder listens on another port and is left alone.
@@ -391,7 +393,7 @@ export async function startServices({
     ports.maths = await freePort();
     startProgram(
       "maths",
-      path.join(resources, "python", "eddy-maths", "eddy-maths.exe"),
+      path.join(resources, "python", "eddy-maths", executable("eddy-maths")),
       ["--port", String(ports.maths)],
       { MATHS_CORE_SERVICE_TOKEN: secrets.mathsToken },
     );

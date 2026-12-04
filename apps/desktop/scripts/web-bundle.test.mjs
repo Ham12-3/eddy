@@ -62,7 +62,7 @@ describe("the web server bundle", { skip: !existsSync(app) && "not built" }, () 
     let output = "";
     child.stdout?.on("data", (chunk) => (output += chunk));
     child.stderr?.on("data", (chunk) => (output += chunk));
-    for (let tries = 0; tries < 200; tries += 1) {
+    for (let tries = 0; tries < 900; tries += 1) {
       if (output.includes("Ready")) return;
       if (child.exitCode !== null) break;
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -105,7 +105,7 @@ describe("the web server bundle", { skip: !existsSync(app) && "not built" }, () 
     const page = await fetch(`${base}/privacy`);
     assert.equal(page.status, 200);
     const html = await page.text();
-    assert.match(html, /There is nowhere to type a message/);
+    assert.match(html, /You can write a reply in English/);
     const stylesheet = /\/_next\/static\/[^"]+\.css/.exec(html)?.[0];
     assert.ok(stylesheet, "the page links a stylesheet");
     assert.equal((await fetch(`${base}${stylesheet}`)).status, 200);

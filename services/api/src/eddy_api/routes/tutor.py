@@ -15,6 +15,7 @@ them. Production tutors that accept chat require approval of the safeguarding sc
 
 import json
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -153,6 +154,7 @@ class StartIn(BaseModel):
 
 class InputIn(BaseModel):
     kind: Literal["continue", "answer", "confidence", "message", "help", "watched", "pause"]
+    item_id: uuid.UUID | None = None
     mathjson: JsonValue | None = None
     value: int | None = Field(default=None, ge=1, le=4)
     text: str | None = Field(default=None, max_length=1000)
@@ -363,19 +365,27 @@ def send(
     services: Services,
     settings: AppSettings,
 ) -> LessonOut:
-    try:
-        # One input at a time per lesson. NO KEY UPDATE still lets a safeguarding event that
-        # names this lesson be written from another connection.
-        row = session.scalar(
-            select(TutorSession)
-            .where(TutorSession.id == session_id)
-            .with_for_update(nowait=True, key_share=True)
-        )
-    except OperationalError:
-        session.rollback()
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, detail="Eddy is still working on your last message."
-        ) from None
+    # A hint may still hold the lesson lock when the pupil returns to its question.
+    # Only an answer bound to that question can safely wait for the lock.
+    question = body.item_id if body.kind == "answer" else None
+    deadline = time.monotonic() + (TURN_WAIT_S if question else 0)
+    while True:
+        try:
+            row = session.scalar(
+                select(TutorSession)
+                .where(TutorSession.id == session_id)
+                .with_for_update(nowait=True, key_share=True)
+            )
+            break
+        except OperationalError as error:
+            session.rollback()
+            if getattr(error.orig, "sqlstate", None) != "55P03":
+                raise
+            if time.monotonic() >= deadline:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, detail="Eddy is still working on your last message."
+                ) from None
+            time.sleep(0.25)
     if row is None or not _owned(caller, row.student_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such lesson.")
     if row.ended_at is not None:
@@ -388,7 +398,13 @@ def send(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail="Take a short break.")
     config: Any = {"configurable": {"thread_id": str(row.id)}}
     graph = graph_for(session)
-    waiting = _waiting(graph.get_state(config), services)
+    snapshot = graph.get_state(config)
+    waiting = _waiting(snapshot, services)
+    if question and (snapshot.values.get("item") or {}).get("id") != str(question):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="The question has changed. Reopen the lesson to continue.",
+        )
     if body.kind not in waiting:
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail=f"The lesson is waiting for: {', '.join(waiting)}."

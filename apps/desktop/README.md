@@ -40,7 +40,22 @@ them against a SHA-256 fixed in `scripts/fetch-postgres.mjs`. The tests skip any
 not been built, so `pnpm check` passes on a fresh clone. `test:app` starts a database and every
 service, so it is not part of `pnpm check`: run it by itself, on a quiet machine.
 
-## The set-up program
+## Running the desktop app on a Mac for development
+
+Use a fresh checkout on a Mac with Xcode Command Line Tools, the project's Node and pnpm versions, uv and Homebrew. Install PostgreSQL 16 and a native llama.cpp build that provides `llama-completion`. If it is outside your PATH, set `EDDY_LLAMA_COMPLETION` to its full executable path. The Windows build uses llama.cpp revision `79c69f4b0`.
+
+```sh
+brew install postgresql@16 llama.cpp
+pnpm install --frozen-lockfile
+uv sync --locked
+pnpm --filter @eddy/desktop dev:mac
+```
+
+The first run builds the Python services for the Mac's processor and downloads the checked hint model. Eddy starts a private database using the Homebrew PostgreSQL tools. To test the services in production mode with a temporary profile, use `pnpm --filter @eddy/desktop dev:mac --test`.
+
+A downloadable Mac edition needs self-contained copies of PostgreSQL and llama.cpp in the app bundle. The development build links to the tools installed on the Mac. Before shipping, build a DMG on macOS, sign the app and its native helpers, notarise it with Apple and test the lesson on a Mac without development tools.
+
+## The Windows set-up program
 
 `dist` packs the shell and `resources/` into `release/Eddy-Setup-<version>.exe`.
 `dist:preview` makes `Eddy-Preview-Setup-<version>.exe`.

@@ -441,6 +441,18 @@
       },
       "InputIn": {
         "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "kind": {
             "enum": [
               "continue",

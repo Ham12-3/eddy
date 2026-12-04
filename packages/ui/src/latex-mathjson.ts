@@ -84,6 +84,29 @@ const MATHS_WORDS: Readonly<Record<string, string>> = {
   cubed: "^{3}",
 };
 
+const FRACTION_WORDS: Readonly<Record<string, number>> = {
+  half: 2,
+  halves: 2,
+  third: 3,
+  thirds: 3,
+  quarter: 4,
+  quarters: 4,
+  fourth: 4,
+  fourths: 4,
+  fifth: 5,
+  fifths: 5,
+  sixth: 6,
+  sixths: 6,
+  seventh: 7,
+  sevenths: 7,
+  eighth: 8,
+  eighths: 8,
+  ninth: 9,
+  ninths: 9,
+  tenth: 10,
+  tenths: 10,
+};
+
 /** Keep text-mode word boundaries. Only mathematical words become marking tokens. */
 function textTokens(input: string, atStart: boolean): Token[] {
   let words = input.replace(/~|\\ /g, " ").replace(/−/g, "-").trim();
@@ -104,8 +127,29 @@ function textTokens(input: string, atStart: boolean): Token[] {
       (_, tens: string, ones: string) =>
         String(Number(MATHS_WORDS[tens.toLowerCase()]) + Number(MATHS_WORDS[ones.toLowerCase()])),
     );
-  words = words.replace(/\bdivided by\b/gi, "/");
-  return (words.match(/[a-z]+|[0-9.]+|[^\s]/gi) ?? []).flatMap((word) => {
+  words = words
+    .replace(/\b[a-z]+\b/gi, (word) => {
+      const number = MATHS_WORDS[word.toLowerCase()];
+      return number && /^\d+$/.test(number) ? number : word;
+    })
+    .replace(/\bdivided by\b/gi, "/")
+    .replace(
+      /\b(\d+|a)[ -](half|halves|thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?)\b/gi,
+      (_, count: string, unit: string) =>
+        "\\frac{" +
+        (count.toLowerCase() === "a" ? "1" : count) +
+        "}{" +
+        FRACTION_WORDS[unit.toLowerCase()] +
+        "}",
+    )
+    .replace(
+      /\b([1-9]|a) hundred(?: (?:and )?(\d{1,2})\b)?/gi,
+      (_, hundreds: string, rest?: string) =>
+        String((hundreds.toLowerCase() === "a" ? 1 : Number(hundreds)) * 100 + Number(rest ?? 0)),
+    )
+    .replace(/(\d) and (?=\\frac)/gi, "$1 ");
+  return (words.match(/\\frac\{\d+\}\{\d+\}|[a-z]+|[0-9.]+|[^\s]/gi) ?? []).flatMap((word) => {
+    if (word.startsWith("\\frac{")) return tokenize(word);
     const lower = word.toLowerCase();
     if (UNITS.has(word)) return tokenize(word);
     const singular = lower.replace(/s$/, "");
@@ -462,4 +506,14 @@ export function latexToMathJson(latex: string): MathJson {
     return "EmptySet";
   }
   return new Parser(tokenize(latex)).parse();
+}
+
+/** A plain English reply can give working first and the conclusion at the end. */
+export function englishAnswerToMathJson(reply: string): MathJson {
+  const words = reply.trim().replaceAll("−", "-").replace(/[.!]$/, "");
+  if (/^no solutions?$/i.test(words)) return "EmptySet";
+  const parts = words.split(
+    /(?:,?\s+so\s+|[.;]\s*)(?=(?:I (?:think|got)|(?:the |my )?(?:final )?answer is|it is)\b)/i,
+  );
+  return new Parser(textTokens(parts.at(-1) ?? words, true)).parse();
 }

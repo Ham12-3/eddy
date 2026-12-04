@@ -9,7 +9,12 @@ import {
   type Confidence,
   type MathJson,
 } from "@eddy/ui";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+
+// A form rendered on the server can submit a GET before React attaches its handler.
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 export interface AnswerSubmission {
   mathjson: MathJson | null;
@@ -38,6 +43,7 @@ export function AnswerBox({
   const [selection, setSelection] = useState("");
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [problem, setProblem] = useState<string | undefined>();
+  const interactive = useSyncExternalStore(subscribe, clientReady, serverReady);
 
   function submit(dontKnow: boolean, answer = latex) {
     if (dontKnow || !answer.replace(/\\text\{[\s~]*\}/g, "").trim()) {
@@ -82,7 +88,7 @@ export function AnswerBox({
         <ConfidencePicker legend="How sure are you?" value={confidence} onChange={setConfidence} />
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" variant="accent" busy={busy}>
+        <Button type="submit" variant="accent" busy={busy} disabled={!interactive}>
           Check my answer
         </Button>
         {selection && (
@@ -96,7 +102,13 @@ export function AnswerBox({
           </Button>
         )}
         {allowDontKnow ? (
-          <Button type="button" variant="quiet" busy={busy} onClick={() => submit(true)}>
+          <Button
+            type="button"
+            variant="quiet"
+            busy={busy}
+            disabled={!interactive}
+            onClick={() => submit(true)}
+          >
             I do not know this yet
           </Button>
         ) : null}

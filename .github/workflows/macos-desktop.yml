@@ -1,0 +1,20 @@
+name: Mac desktop development check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  lesson:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+      - run: brew install postgresql@16 llama.cpp
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @eddy/desktop dev:mac --test

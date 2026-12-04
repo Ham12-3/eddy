@@ -40,6 +40,7 @@ for (const key of [
   "APPDATA",
   "LOCALAPPDATA",
   "COMSPEC",
+  "TMPDIR",
   "HOME",
   "NUMBER_OF_PROCESSORS",
   "PROCESSOR_ARCHITECTURE",
@@ -141,7 +142,7 @@ if (!existsSync(path.join(app, "server.js"))) {
 // Next records where on this computer the build was made (its tracing root), which holds the
 // developer's Windows user name. The standalone server does not use it once built, so it is
 // replaced with a neutral folder: nothing of the build computer ships.
-const NEUTRAL = "C:\\eddy";
+const NEUTRAL = process.platform === "win32" ? "C:\\eddy" : "/eddy";
 for (const file of [
   path.join(app, "server.js"),
   path.join(app, ".next-desktop", "required-server-files.json"),

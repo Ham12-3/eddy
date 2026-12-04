@@ -4,26 +4,30 @@
 // (`pnpm --filter @eddy/desktop build`). Heavy: `pnpm --filter @eddy/desktop test:app`.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { sign } from "node:crypto";
+import { randomUUID, sign } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { resourcesDir } from "../scripts/paths.mjs";
-import { stopPostgres } from "./postgres.mjs";
+import { resourcesDir as builtResources } from "../scripts/paths.mjs";
+import { executable, stopPostgres } from "./postgres.mjs";
 import { baseEnv, startServices, WINDOW_COOKIE } from "./services.mjs";
 
+const resourcesDir = path.resolve(process.env.EDDY_TEST_RESOURCES ?? builtResources);
 const PARTS = [
   "web/apps/web/server.js",
   "scene-check/server.mjs",
-  "python/eddy-api/eddy-api.exe",
-  "python/eddy-maths/eddy-maths.exe",
-  "postgres/bin/postgres.exe",
+  `python/eddy-api/${executable("eddy-api")}`,
+  `python/eddy-maths/${executable("eddy-maths")}`,
+  `postgres/bin/${executable("postgres")}`,
   "data/curriculum",
 ];
 const missing = PARTS.filter((part) => !existsSync(path.join(resourcesDir, part)));
+if (process.env.EDDY_TEST_RESOURCES && missing.length) {
+  throw new Error(`Incomplete desktop package at ${resourcesDir}: ${missing.join(", ")}`);
+}
 
 /** A service token as apps/web signs them: ES256, 60 seconds. */
 function token(
@@ -163,7 +167,7 @@ describe(
       assert.equal(resumed.status, 200, JSON.stringify(resumed.body));
       assert.equal(resumed.body.session_id, lesson.body.session_id);
       const input = `${savedLesson}/input`;
-      if (!lesson.body.waiting_for.includes("help")) {
+      if (!lesson.body.waiting_for.includes("answer")) {
         const next = await api(input, student, { kind: "continue" });
         assert.equal(next.status, 200, JSON.stringify(next.body));
         assert.ok(next.body.waiting_for.includes("help"));
@@ -176,6 +180,32 @@ describe(
             entry.kind === "hint" && entry.source === "model",
         ),
         "the packaged model selected a lesson hint",
+      );
+      const saved = await api(savedLesson, student);
+      assert.equal(saved.status, 200);
+      assert.ok(saved.body.waiting_for.includes("answer"));
+      const item = saved.body.outbox.find(
+        (/** @type {{type: string}} */ entry) => entry.type === "item",
+      );
+      assert.ok(item?.item_id);
+      const stale = await api(input, student, {
+        kind: "answer",
+        mathjson: "",
+        item_id: randomUUID(),
+      });
+      assert.equal(stale.status, 409, "an answer for a different question is never marked");
+      const blank = await api(input, student, {
+        kind: "answer",
+        mathjson: "",
+        item_id: item.item_id,
+      });
+      assert.equal(blank.status, 200, JSON.stringify(blank.body));
+      assert.ok(
+        blank.body.outbox.some(
+          (/** @type {{type: string, blank?: boolean, latex?: string}} */ entry) =>
+            entry.type === "solution" && entry.blank && entry.latex,
+        ),
+        JSON.stringify(blank.body),
       );
     });
 
@@ -230,7 +260,9 @@ describe(
       // shell started must notice it has gone and stop, the database included.
       const dir = mkdtempSync(path.join(tmpdir(), "eddy desktop ended-"));
       const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "run-services.mjs");
-      const shell = spawn(process.execPath, [script, dir], { stdio: ["ignore", "pipe", "pipe"] });
+      const shell = spawn(process.execPath, [script, dir, resourcesDir], {
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       try {
         /** @type {{ ports: Record<string, number> }} */
         const started = await new Promise((resolve, reject) => {
@@ -247,7 +279,7 @@ describe(
         const pid = path.join(dir, "postgres", "postmaster.pid");
         assert.ok(existsSync(pid), "the database is running");
 
-        shell.kill(); // On Windows this ends the process at once.
+        shell.kill("SIGKILL");
 
         const { api: apiPort, maths, scenes, web } = started.ports;
         const stillUp = async () => {

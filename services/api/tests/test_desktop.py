@@ -153,7 +153,7 @@ def test_packaged_it_runs_only_the_launcher_shipped_beside_it(
     # Whatever the environment names is ignored: the program must not run just anything.
     monkeypatch.setenv("EDDY_PG_CTL", str(tmp_path / "another-program.exe"))
     assert desktop.shipped_pg_ctl() is None
-    shipped = tmp_path / "postgres" / "bin" / "pg_ctl.exe"
+    shipped = tmp_path / "postgres" / "bin" / ("pg_ctl.exe" if os.name == "nt" else "pg_ctl")
     shipped.parent.mkdir(parents=True)
     shipped.write_bytes(b"")
     assert desktop.shipped_pg_ctl() == str(shipped.resolve())

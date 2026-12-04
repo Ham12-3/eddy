@@ -33,6 +33,10 @@ jobs:
       - run: uv sync --locked
       - run: pnpm --filter @eddy/desktop dist
       - run: pnpm --filter @eddy/desktop test
+      - name: Start a production lesson with the bundled tutor
+        env:
+          EDDY_TEST_RESOURCES: release/win-unpacked/resources/eddy
+        run: pnpm --filter @eddy/desktop test:app
       - uses: actions/upload-artifact@v4
         with:
           name: Eddy-Windows-installer
@@ -47,9 +51,6 @@ jobs:
         env:
           EDDY_DESKTOP_PREVIEW: "1"
         run: pnpm exec electron-builder --config electron-builder.config.mjs --win
-      - name: Test a lesson with the bundled hint model
-        if: github.event_name == 'pull_request'
-        run: pnpm --filter @eddy/desktop test:app
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request'
         with:

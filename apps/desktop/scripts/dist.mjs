@@ -9,6 +9,10 @@ import path from "node:path";
 import { desktopDir, resourcesDir } from "./paths.mjs";
 
 const preview = process.argv.includes("--preview");
+if (process.platform !== "win32") {
+  console.error("Build the Windows installer on Windows. For Mac development use pnpm dev:mac.");
+  process.exit(1);
+}
 
 const rebuilt = spawnSync("pnpm", ["run", "build"], {
   cwd: desktopDir,
