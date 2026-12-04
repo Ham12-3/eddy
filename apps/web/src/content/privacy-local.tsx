@@ -192,9 +192,8 @@ export function LocalFullPrivacyNotice() {
       </Section>
       <Section title="Safety">
         <p className="m-0">
-          Eddy cannot alert anyone if you need help. Every page shows who to contact
-          (Childline, Shout and 999). Nobody
-          reviews what happens in Eddy.
+          Eddy cannot alert anyone if you need help. Every page shows who to contact (Childline,
+          Shout and 999). Nobody reviews what happens in Eddy.
         </p>
       </Section>
       <Section title="Sharing a computer">
