@@ -9,7 +9,7 @@ import { requireStudent } from "@/lib/session";
 export type LessonOut = components["schemas"]["LessonOut"];
 export type LessonInput =
   | { kind: "continue" | "help" | "watched" | "pause" }
-  | { kind: "answer"; mathjson: MathJson }
+  | { kind: "answer"; mathjson: MathJson; item_id?: string }
   | { kind: "confidence"; value: number }
   | { kind: "message"; text: string };
 

@@ -39,9 +39,15 @@ from eddy_api.auth import Caller, require_roles
 from eddy_api.config import Settings, get_settings
 from eddy_api.db.models import AuditLog, NoticeAcknowledgement, StudentProfile, User
 from eddy_api.db.session import get_session
-from eddy_api.routes.accounts import MINIMUM_AGE, age_on
 from eddy_api.routes.me import privacy_notice_version
-from eddy_api.students import LOCAL_PROFILE_DOMAIN, Student, is_local_profile, profile_of
+from eddy_api.students import (
+    LOCAL_PROFILE_DOMAIN,
+    MINIMUM_AGE,
+    Student,
+    age_on,
+    is_local_profile,
+    profile_of,
+)
 
 router = APIRouter(prefix="/v1/local", tags=["local"])
 DbSession = Annotated[Session, Depends(get_session)]

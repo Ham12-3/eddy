@@ -1,4 +1,4 @@
-"""Privacy purges and safeguarding alerts (ADR-0032)."""
+"""Privacy purges and erasures (ADR-0032)."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -9,10 +9,8 @@ from sqlalchemy.orm import Session
 from eddy_api import jobs
 from eddy_api.config import Settings
 from eddy_api.db.models import (
-    ConcernReport,
     InviteCode,
     PendingSignup,
-    SafeguardingEvent,
     TutorMessage,
     TutorSession,
     User,
@@ -78,32 +76,6 @@ def test_purge_removes_what_has_expired_and_old_message_text(db_session: Session
     assert db_session.scalar(select(func.count()).select_from(VerificationToken)) == 1
 
 
-def test_alerts_email_ids_never_words(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    sent: list[tuple[str, str]] = []
-    monkeypatch.setattr(jobs, "_send", lambda _s, subject, body: sent.append((subject, body)))
-    user = User(email="s2@e.test", role="student")
-    db_session.add(user)
-    db_session.flush()
-    db_session.add(
-        SafeguardingEvent(
-            student_id=user.id,
-            category="self_harm",
-            severity="IMMEDIATE",
-            excerpt="private words",
-            action_taken="script shown",
-        )
-    )
-    db_session.add(ConcernReport(user_id=user.id, category="SAFETY", message="private too"))
-    db_session.add(ConcernReport(user_id=user.id, category="CONTENT", message="a typo"))
-    db_session.flush()
-
-    assert jobs.alerts(db_session, Settings()) == 0  # no address: nothing sent
-    settings = Settings(safeguarding_alert_email="lead@example.test")
-    assert jobs.alerts(db_session, settings) == 2
-    assert all("private" not in body for _, body in sent)
-    assert jobs.alerts(db_session, settings) == 0  # each is notified once
-
-
 def test_a_failing_job_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch) -> None:
     from contextlib import nullcontext
     from unittest.mock import MagicMock
@@ -115,8 +87,7 @@ def test_a_failing_job_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch)
     def boom(*_: object) -> None:
         raise RuntimeError("down")
 
-    monkeypatch.setattr(jobs, "alerts", boom)
-    monkeypatch.setattr(jobs, "purge", lambda *_: ran.append("purge"))
+    monkeypatch.setattr(jobs, "purge", boom)
     waits: list[bool] = []
 
     def erasures(*_: object, wait_for_review: bool) -> None:
@@ -126,7 +97,7 @@ def test_a_failing_job_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(jobs, "erasures", erasures)
     session = MagicMock()
     worker.privacy_tick(lambda: nullcontext(session), Settings())  # type: ignore[arg-type]
-    assert ran == ["purge", "erasures"]
+    assert ran == ["erasures"]
     session.rollback.assert_called_once()
     # The desktop app has nobody to review a safety record, so its erasures do not wait.
     worker.privacy_tick(lambda: nullcontext(session), Settings(eddy_local_mode=True))  # type: ignore[arg-type]

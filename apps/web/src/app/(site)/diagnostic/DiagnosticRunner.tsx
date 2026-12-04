@@ -7,15 +7,17 @@ import { useState, useTransition } from "react";
 
 import { AnswerBox, type AnswerSubmission } from "@/components/AnswerBox";
 import { Stem } from "@/components/Stem";
+import { LessonSolution } from "../learn/[sessionId]/LessonSolution";
 
 import { answerDiagnostic, type RevealOut } from "./actions";
 
 type DiagnosticOut = components["schemas"]["DiagnosticOut"];
 
-export function DiagnosticRunner({ initial }: { initial: DiagnosticOut }) {
+export function DiagnosticRunner({ initial, reduce }: { initial: DiagnosticOut; reduce: boolean }) {
   const [current, setCurrent] = useState(initial);
   const [reveal, setReveal] = useState<RevealOut | null>(null);
   const [error, setError] = useState<string | undefined>();
+  const [blank, setBlank] = useState(false);
   const [pending, startTransition] = useTransition();
   const question = current.question;
 
@@ -24,6 +26,7 @@ export function DiagnosticRunner({ initial }: { initial: DiagnosticOut }) {
     startTransition(async () => {
       const result = await answerDiagnostic(current.id, question.item_id, answer);
       if (result.ok) {
+        setBlank(answer.dontKnow);
         setError(undefined);
         setReveal(result.reveal);
       } else {
@@ -83,6 +86,21 @@ export function DiagnosticRunner({ initial }: { initial: DiagnosticOut }) {
           )
         ) : null}
       </LiveRegion>
+      {blank && question && reveal && !reveal.correct && (
+        <LessonSolution
+          key={question.item_id}
+          stem={question.stem}
+          latex={reveal.answer_latex}
+          method={
+            reveal.misconception ??
+            "Find the values given in the question. Which ones will you use in your first step?"
+          }
+          blank
+          negatives={null}
+          reduce={reduce}
+          autoPlay
+        />
+      )}
       {reveal ? (
         <div className="flex flex-wrap items-center gap-4">
           <Button

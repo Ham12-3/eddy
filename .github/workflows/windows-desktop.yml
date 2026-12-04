@@ -1,0 +1,82 @@
+name: Windows desktop
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the student installer
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # With hard links on this runner, TypeScript resolves Node types to a store
+      # file without a .d.ts extension. Copies keep their real package names.
+      - run: pnpm --config.package-import-method=copy install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @eddy/desktop dist
+      - run: pnpm --filter @eddy/desktop test
+      - name: Start a production lesson with the bundled tutor
+        env:
+          EDDY_TEST_RESOURCES: release/win-unpacked/resources/eddy
+        run: pnpm --filter @eddy/desktop test:app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eddy-Windows-installer
+          path: apps/desktop/release/Eddy-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Package the Windows preview for this pull request
+        if: github.event_name == 'pull_request'
+        working-directory: apps/desktop
+        env:
+          EDDY_DESKTOP_PREVIEW: "1"
+        run: pnpm exec electron-builder --config electron-builder.config.mjs --win
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: Eddy-Windows-preview
+          path: apps/desktop/release/Eddy-Preview-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  install:
+    name: Install ${{ matrix.artifact }} and open the profile picker
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        artifact: ${{ fromJSON(github.event_name == 'pull_request' && '["Eddy-Windows-installer","Eddy-Windows-preview"]' || '["Eddy-Windows-installer"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/desktop/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: installer
+      - name: Check the installed app
+        env:
+          EDDY_ARTIFACT: ${{ matrix.artifact }}
+        run: ./apps/desktop/scripts/test-installed.ps1 -InstallerDirectory ./installer -Preview:($env:EDDY_ARTIFACT -eq 'Eddy-Windows-preview')

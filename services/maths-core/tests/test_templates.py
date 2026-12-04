@@ -6,8 +6,10 @@ its own misconception; and the stem never contains an en or em dash.
 """
 
 import re
+from dataclasses import replace
 
 import pytest
+import sympy
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
@@ -16,6 +18,15 @@ from eddy_maths_core.items import ALL, Template
 from eddy_maths_core.rules import RULES
 from eddy_maths_core.serialize import answer_mathjson, to_mathjson
 from eddy_maths_core.verify import check_answer
+
+
+def test_no_solution_is_marked_as_a_complete_answer() -> None:
+    item = ALL[0].generate(1)
+    result = check_answer(item, "EmptySet")
+    assert not result.correct
+    assert result.unreadable is None
+    assert check_answer(replace(item, answer=sympy.S.EmptySet), "EmptySet").correct
+
 
 seeds = st.integers(min_value=0, max_value=2**31 - 1)
 DASHES = re.compile("[" + chr(0x2013) + chr(0x2014) + "]")

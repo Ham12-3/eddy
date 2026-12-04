@@ -30,6 +30,140 @@ const IGNORED = new Set(["\\,", "\\;", "\\:", "\\!", "\\ ", "\\left", "\\right",
 
 type Token = string;
 
+const UNIT_NAMES: Readonly<Record<string, string>> = {
+  millimetre: "mm",
+  centimetre: "cm",
+  metre: "m",
+  kilometre: "km",
+  gram: "g",
+  kilogram: "kg",
+  millilitre: "ml",
+  litre: "l",
+  second: "s",
+  minute: "min",
+  hour: "h",
+};
+
+const MATHS_WORDS: Readonly<Record<string, string>> = {
+  zero: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+  eleven: "11",
+  twelve: "12",
+  thirteen: "13",
+  fourteen: "14",
+  fifteen: "15",
+  sixteen: "16",
+  seventeen: "17",
+  eighteen: "18",
+  nineteen: "19",
+  twenty: "20",
+  thirty: "30",
+  forty: "40",
+  fifty: "50",
+  sixty: "60",
+  seventy: "70",
+  eighty: "80",
+  ninety: "90",
+  negative: "-",
+  half: "\\frac{1}{2}",
+  plus: "+",
+  minus: "-",
+  times: "*",
+  over: "/",
+  equals: "=",
+  squared: "^{2}",
+  cubed: "^{3}",
+};
+
+const FRACTION_WORDS: Readonly<Record<string, number>> = {
+  half: 2,
+  halves: 2,
+  third: 3,
+  thirds: 3,
+  quarter: 4,
+  quarters: 4,
+  fourth: 4,
+  fourths: 4,
+  fifth: 5,
+  fifths: 5,
+  sixth: 6,
+  sixths: 6,
+  seventh: 7,
+  sevenths: 7,
+  eighth: 8,
+  eighths: 8,
+  ninth: 9,
+  ninths: 9,
+  tenth: 10,
+  tenths: 10,
+};
+
+/** Keep text-mode word boundaries. Only mathematical words become marking tokens. */
+function textTokens(input: string, atStart: boolean): Token[] {
+  let words = input.replace(/~|\\ /g, " ").replace(/−/g, "-").trim();
+  if (atStart) {
+    words = words
+      .replace(/^I (?:think|got|choose|chose|would choose)\s+/i, "")
+      .replace(
+        /^(?:(?:the |my )?(?:final )?answer|the (?:smaller|larger|greater|bigger) (?:number|value)|it) is\b\s*/i,
+        "",
+      );
+  }
+  words = words
+    .replace(/,?\s*\bbecause\b.*$/i, "")
+    .replace(/\s+is (?:the )?(?:smaller|larger|greater|bigger)(?: number)?(?: than .+)?\.?$/i, "")
+    .replace(/([a-z])\.$/i, "$1")
+    .replace(
+      /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b/gi,
+      (_, tens: string, ones: string) =>
+        String(Number(MATHS_WORDS[tens.toLowerCase()]) + Number(MATHS_WORDS[ones.toLowerCase()])),
+    );
+  words = words
+    .replace(/\b[a-z]+\b/gi, (word) => {
+      const number = MATHS_WORDS[word.toLowerCase()];
+      return number && /^\d+$/.test(number) ? number : word;
+    })
+    .replace(/\bdivided by\b/gi, "/")
+    .replace(
+      /\b(\d+|a)[ -](half|halves|thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?)\b/gi,
+      (_, count: string, unit: string) =>
+        "\\frac{" +
+        (count.toLowerCase() === "a" ? "1" : count) +
+        "}{" +
+        FRACTION_WORDS[unit.toLowerCase()] +
+        "}",
+    )
+    .replace(
+      /\b([1-9]|a) hundred(?: (?:and )?(\d{1,2})\b)?/gi,
+      (_, hundreds: string, rest?: string) =>
+        String((hundreds.toLowerCase() === "a" ? 1 : Number(hundreds)) * 100 + Number(rest ?? 0)),
+    )
+    .replace(/(\d) and (?=\\frac)/gi, "$1 ");
+  return (words.match(/\\frac\{\d+\}\{\d+\}|[a-z]+|[0-9.]+|[^\s]/gi) ?? []).flatMap((word) => {
+    if (word.startsWith("\\frac{")) return tokenize(word);
+    const lower = word.toLowerCase();
+    if (UNITS.has(word)) return tokenize(word);
+    const singular = lower.replace(/s$/, "");
+    if (Object.hasOwn(UNIT_NAMES, singular)) return tokenize(UNIT_NAMES[singular]!);
+    if (Object.hasOwn(MATHS_WORDS, lower)) return tokenize(MATHS_WORDS[lower]!);
+    if (/^[a-z]$/i.test(word) || /^[0-9.]+$/.test(word) || /^[+*/^%=():,<>-]$/.test(word)) {
+      return word === "%" ? ["\\%"] : tokenize(word);
+    }
+    throw new LatexError(
+      "Highlight the final maths in your working, then choose Check selected answer.",
+    );
+  });
+}
+
 function tokenize(latex: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
@@ -40,6 +174,12 @@ function tokenize(latex: string): Token[] {
       continue;
     }
     if (ch === "\\") {
+      const text = /^\\text\{([^{}]*)\}/.exec(latex.slice(i));
+      if (text) {
+        tokens.push(...textTokens(text[1]!, tokens.length === 0));
+        i += text[0].length;
+        continue;
+      }
       const word = /^\\([A-Za-z]+|.)/.exec(latex.slice(i));
       if (!word) throw new LatexError("That answer could not be read.");
       tokens.push(word[0]);
@@ -360,5 +500,20 @@ class Parser {
 
 /** The MathJSON for what the student typed, or a LatexError with a message to show them. */
 export function latexToMathJson(latex: string): MathJson {
+  if (
+    /^(?:\\(?:emptyset|varnothing)|\\text\{\s*no(?:\s|~|\\ )+solutions?\s*\})$/i.test(latex.trim())
+  ) {
+    return "EmptySet";
+  }
   return new Parser(tokenize(latex)).parse();
+}
+
+/** A plain English reply can give working first and the conclusion at the end. */
+export function englishAnswerToMathJson(reply: string): MathJson {
+  const words = reply.trim().replaceAll("−", "-").replace(/[.!]$/, "");
+  if (/^no solutions?$/i.test(words)) return "EmptySet";
+  const parts = words.split(
+    /(?:,?\s+so\s+|[.;]\s*)(?=(?:I (?:think|got)|(?:the |my )?(?:final )?answer is|it is)\b)/i,
+  );
+  return new Parser(textTokens(parts.at(-1) ?? words, true)).parse();
 }

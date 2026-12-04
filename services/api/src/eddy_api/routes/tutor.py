@@ -10,12 +10,12 @@ Students act on their own lessons only, one input at a time per lesson. A messag
 The graph's checkpointer runs inside the request's transaction: a turn commits or rolls back as
 one. Every input counts against the per-student rate limit, except a message the safeguarding
 tripwires catch. Tutor messages are not streamed: they pass every check before the student sees
-them. Until Eddy's safeguarding lead approves the script, the tutor runs only in development and
-test.
+them. Production tutors that accept chat require approval of the safeguarding script.
 """
 
 import json
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -48,14 +48,31 @@ from eddy_api.llm.local import LocalLlmClient
 from eddy_api.llm.records import llm_recorder
 from eddy_api.scenes.services import MathsCoreClient, SceneCheckClient, SceneServiceError
 from eddy_api.tutor import safeguarding
-from eddy_api.tutor.graph import Deps, build
-from eddy_api.tutor.ratelimit import Limiter, limiter_for
+from eddy_api.tutor.graph import Deps, Lesson, build, resumed_entries
+from eddy_api.tutor.ratelimit import Limiter, MemoryLimiter
 
 router = APIRouter(prefix="/v1/tutor", tags=["tutor"])
 DbSession = Annotated[Session, Depends(get_session)]
 student_or_system = require_roles("student", "system")
-StudentOrSystem = Annotated[Caller, Depends(student_or_system)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def require_tutor(
+    caller: Annotated[Caller, Depends(student_or_system)], settings: AppSettings
+) -> Caller:
+    """Offline maths lessons are available without a chat script review."""
+    if (
+        typed_chat_enabled(settings)
+        and not safeguarding.SCRIPT_APPROVED
+        and not development(settings)
+    ):
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, detail="The tutor is not available yet."
+        )
+    return caller
+
+
+TutorCaller = Annotated[Caller, Depends(require_tutor)]
 
 MAX_ANSWER_BYTES = 4096
 MAX_ANSWER_DEPTH = 24
@@ -94,9 +111,7 @@ def get_tutor_services() -> TutorServices:
         maths_core=MathsCoreClient.from_settings(settings),
         scene_check=SceneCheckClient.from_settings(settings),
         llm=llm,
-        limiter=limiter_for(
-            settings.redis_url, settings.tutor_messages_per_minute, settings.tutor_messages_per_day
-        ),
+        limiter=MemoryLimiter(settings.tutor_messages_per_minute, settings.tutor_messages_per_day),
         slots=threading.BoundedSemaphore(settings.tutor_concurrent_turns),
         typed_chat=typed_chat_enabled(settings),
     )
@@ -139,6 +154,7 @@ class StartIn(BaseModel):
 
 class InputIn(BaseModel):
     kind: Literal["continue", "answer", "confidence", "message", "help", "watched", "pause"]
+    item_id: uuid.UUID | None = None
     mathjson: JsonValue | None = None
     value: int | None = Field(default=None, ge=1, le=4)
     text: str | None = Field(default=None, max_length=1000)
@@ -254,16 +270,11 @@ def _run(
 @router.post("/sessions", operation_id="startTutorSession")
 def start(
     body: StartIn,
-    caller: StudentOrSystem,
+    caller: TutorCaller,
     session: DbSession,
     services: Services,
     settings: AppSettings,
 ) -> LessonOut:
-    if not safeguarding.SCRIPT_APPROVED and not development(settings):
-        # The safeguarding script and tripwires are drafts until Eddy's lead approves them.
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, detail="The tutor is not available yet."
-        )
     if caller.role == "student":
         student = uuid.UUID(caller.subject)
     elif body.student_id is not None:
@@ -349,24 +360,32 @@ def _after_safeguarding(session: Session, row: TutorSession, body: InputIn) -> L
 def send(
     session_id: uuid.UUID,
     body: InputIn,
-    caller: StudentOrSystem,
+    caller: TutorCaller,
     session: DbSession,
     services: Services,
     settings: AppSettings,
 ) -> LessonOut:
-    try:
-        # One input at a time per lesson. NO KEY UPDATE still lets a safeguarding event that
-        # names this lesson be written from another connection.
-        row = session.scalar(
-            select(TutorSession)
-            .where(TutorSession.id == session_id)
-            .with_for_update(nowait=True, key_share=True)
-        )
-    except OperationalError:
-        session.rollback()
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, detail="Eddy is still working on your last message."
-        ) from None
+    # A hint may still hold the lesson lock when the pupil returns to its question.
+    # Only an answer bound to that question can safely wait for the lock.
+    question = body.item_id if body.kind == "answer" else None
+    deadline = time.monotonic() + (TURN_WAIT_S if question else 0)
+    while True:
+        try:
+            row = session.scalar(
+                select(TutorSession)
+                .where(TutorSession.id == session_id)
+                .with_for_update(nowait=True, key_share=True)
+            )
+            break
+        except OperationalError as error:
+            session.rollback()
+            if getattr(error.orig, "sqlstate", None) != "55P03":
+                raise
+            if time.monotonic() >= deadline:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, detail="Eddy is still working on your last message."
+                ) from None
+            time.sleep(0.25)
     if row is None or not _owned(caller, row.student_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such lesson.")
     if row.ended_at is not None:
@@ -379,7 +398,13 @@ def send(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail="Take a short break.")
     config: Any = {"configurable": {"thread_id": str(row.id)}}
     graph = graph_for(session)
-    waiting = _waiting(graph.get_state(config), services)
+    snapshot = graph.get_state(config)
+    waiting = _waiting(snapshot, services)
+    if question and (snapshot.values.get("item") or {}).get("id") != str(question):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="The question has changed. Reopen the lesson to continue.",
+        )
     if body.kind not in waiting:
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail=f"The lesson is waiting for: {', '.join(waiting)}."
@@ -418,10 +443,16 @@ def send(
 
 @router.get("/sessions/{session_id}", operation_id="getTutorSession")
 def read(
-    session_id: uuid.UUID, caller: StudentOrSystem, session: DbSession, services: Services
+    session_id: uuid.UUID, caller: TutorCaller, session: DbSession, services: Services
 ) -> LessonOut:
     row = session.get(TutorSession, session_id)
     if row is None or not _owned(caller, row.student_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such lesson.")
     snapshot = graph_for(session).get_state({"configurable": {"thread_id": str(row.id)}})
-    return _result(row, dict(snapshot.values or {}), _waiting(snapshot, services), latest=False)
+    values: Lesson = snapshot.values or Lesson()
+    return _result(
+        row,
+        {**values, "outbox": resumed_entries(values)},
+        _waiting(snapshot, services),
+        latest=False,
+    )

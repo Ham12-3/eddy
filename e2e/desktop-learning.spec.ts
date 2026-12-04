@@ -55,15 +55,30 @@ test("a student answers starter questions, takes a lesson, then sees review and 
     await ready.click({ timeout: 5_000 }).catch(() => undefined);
   }
   await expect(answer).toBeVisible();
-  await answer.evaluate((element: HTMLElement & { value: string }) => {
-    element.value = "123456";
-    element.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  const lessonUrl = page.url();
+  const question = page.getByRole("region", { name: "Question", exact: true });
+  const prompt = await question.last().innerText();
+  const messages = page.getByText("Eddy", { exact: true });
+  const beforeHint = await messages.count();
+  const reply = page.getByRole("textbox", { name: "Reply in your own words" });
+  await reply.fill("I do not understand where to start.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(messages).toHaveCount(beforeHint + 1, { timeout: 30_000 });
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.locator('a[href^="/learn/"]').filter({ hasText: "Carry on" }).click();
+  await expect(page).toHaveURL(lessonUrl);
+  await expect(question).toHaveCount(1);
+  await expect(question).toHaveText(prompt, { useInnerText: true });
+  await expect(answer).toBeVisible();
+  await check(page, "desktop-resumed-question", info.project.name);
   await page.getByRole("button", { name: "Check my answer" }).click();
-  await expect(page.getByRole("group", { name: "How sure are you?" })).toBeVisible();
-  await page.getByText("Unsure").click();
-  await page.getByRole("button", { name: "Mark it" }).click();
-  await expect(page.getByText("Not quite", { exact: true })).toBeVisible({ timeout: 30_000 });
+  const solution = page.getByRole("region", { name: "Solution" }).last();
+  await expect(solution.getByText("Blank answer counted as incorrect")).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(answer).toBeVisible();
+  await reply.fill("I think my answer is 123456 because I added the numbers.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText("Not quite", { exact: true })).toHaveCount(2, { timeout: 30_000 });
   await check(page, "desktop-lesson-marked", info.project.name);
 
   await page.getByRole("link", { name: "Review" }).click();

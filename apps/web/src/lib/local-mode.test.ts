@@ -42,6 +42,6 @@ describe("isLoopbackHost", () => {
 
 describe("the notice version", () => {
   it("is the desktop notice, kept in step with services/api", () => {
-    expect(PRIVACY_NOTICE_VERSION).toBe("0.6.0");
+    expect(PRIVACY_NOTICE_VERSION).toBe("0.7.0");
   });
 });

@@ -6,6 +6,11 @@ import path from "node:path";
 
 export const OWNER = "eddy";
 
+/** @param {string} name */
+export function executable(name) {
+  return process.platform === "win32" ? name + ".exe" : name;
+}
+
 /**
  * Runs one of PostgreSQL's programs to the end.
  * @param {string} program
@@ -61,7 +66,7 @@ export async function initCluster({ binDir, dataDir, password, env }) {
   writeFileSync(passwordFile, password, { mode: 0o600 });
   try {
     const made = await run(
-      path.join(binDir, "initdb.exe"),
+      path.join(binDir, executable("initdb")),
       [
         "-D",
         making,
@@ -98,7 +103,7 @@ export async function startPostgres({ binDir, dataDir, port, logFile, env }) {
   await stopPostgres({ binDir, dataDir, env });
   mkdirSync(path.dirname(logFile), { recursive: true });
   const started = await run(
-    path.join(binDir, "pg_ctl.exe"),
+    path.join(binDir, executable("pg_ctl")),
     [
       "start",
       "-D",
@@ -110,7 +115,8 @@ export async function startPostgres({ binDir, dataDir, port, logFile, env }) {
       "60",
       "-o",
       // Never reachable from another computer, and small: one family, a handful of connections.
-      `-p ${port} -c listen_addresses=127.0.0.1 -c max_connections=40 -c shared_buffers=64MB`,
+      `-p ${port} -c listen_addresses=127.0.0.1 -c max_connections=40 -c shared_buffers=64MB` +
+        (process.platform === "darwin" ? " -c unix_socket_directories=''" : ""),
     ],
     env,
   );
@@ -124,7 +130,7 @@ export async function startPostgres({ binDir, dataDir, port, logFile, env }) {
 export async function stopPostgres({ binDir, dataDir, env }) {
   if (!existsSync(path.join(dataDir, "postmaster.pid"))) return;
   await run(
-    path.join(binDir, "pg_ctl.exe"),
+    path.join(binDir, executable("pg_ctl")),
     ["stop", "-D", dataDir, "-m", "fast", "-w", "-t", "30"],
     env,
   );

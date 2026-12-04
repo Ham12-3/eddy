@@ -70,7 +70,7 @@ export default defineConfig({
     {
       // The API in local mode, as in the desktop app. It makes the database first: its own
       // eddy_e2e database, created, migrated and seeded, so the developer's eddy database is
-      // never touched. No Redis is used: limits are counted in the process.
+      // never touched.
       command: `uv run --package eddy-api python -m eddy_api.db.local && pnpm db:migrate && pnpm db:seed && uv run --package eddy-api uvicorn eddy_api.main:app --host 127.0.0.1 --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/health`,
       env: withEnv({
@@ -84,7 +84,6 @@ export default defineConfig({
         EDDY_ENVIRONMENT: "test",
         ANTHROPIC_API_KEY: "",
         EDDY_LOCAL_MODE: "1",
-        REDIS_URL: "",
         // Every parallel E2E browser makes its own profiles in the one database, and all nine
         // take lessons from this one process (the desktop app serves one student at a time).
         LOCAL_PROFILE_LIMIT: "100000",

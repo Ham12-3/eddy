@@ -1,16 +1,16 @@
 """Load test (PLAN.md M10, ADR-0034): the API under concurrent students, against local services.
 
-Starts its own API (port 8302) and maths-core (port 8312) on the E2E database with a fresh
-service-token key, signs up STUDENTS test students, then for DURATION seconds runs CONCURRENCY
-loops, each acting as a student: their account, today's plan, progress, the diagnostic start
-and the curriculum. No Claude calls (no key is given), so it costs nothing.
+Starts its own API (port 8302, two worker processes) and maths-core (port 8312) on its own
+eddy_load database with a fresh service-token key, in local mode, makes STUDENTS test profiles, then
+for DURATION seconds runs CONCURRENCY loops, each acting as a student: their account, today's
+plan, progress, the diagnostic start and the curriculum. No Claude calls (no key is given), so
+it costs nothing.
 
     uv run --package eddy-api python scripts/load/load_test.py [--concurrency 20] [--duration 30]
 
 Reports p50, p95 and the worst time per route, errors and requests per second, and writes
-e2e-artifacts/load/report.json. Postgres and Redis must be running (docker compose). It signs
-students up by email, so its API runs outside local mode whatever services/api/.env says; it
-goes when the online routes are removed (ADR-0036).
+e2e-artifacts/load/report.json. Postgres must be running (docker compose). The desktop app has
+one student at a time, so this is a test of headroom, not of expected use (ADR-0036).
 k6 is not installed on the dev machine, so this script stands in for it; the report has the
 same numbers k6 would give for these routes.
 """
@@ -38,9 +38,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 ROOT = Path(__file__).resolve().parents[2]
 API = "http://127.0.0.1:8302"
 MATHS = "http://127.0.0.1:8312"
-OWNER_URL = "postgresql+psycopg://eddy:eddy@127.0.0.1:5442/eddy_e2e"
-RUNTIME_URL = "postgresql+psycopg://eddy_app:eddy_app@127.0.0.1:5442/eddy_e2e"
-INVITE = "LOADTEST2026"
+# Its own database: the profiles it makes must not appear on the E2E tests' picker.
+OWNER_URL = "postgresql+psycopg://eddy:eddy@127.0.0.1:5442/eddy_load"
+RUNTIME_URL = "postgresql+psycopg://eddy_app:eddy_app@127.0.0.1:5442/eddy_load"
 KEY = ec.generate_private_key(ec.SECP256R1())
 PUBLIC_B64 = base64.b64encode(
     KEY.public_key().public_bytes(
@@ -96,21 +96,16 @@ async def make_students(client: httpx.AsyncClient, count: int) -> list[str]:
     ids = []
     today = date.today()
     for n in range(count):
-        email = f"load-{uuid.uuid4().hex[:10]}-{n}@example.test"
-        auth = token("system:auth", "system")
-        signup = await client.post(
-            f"{API}/v1/auth/signups",
+        # A profile, made as the desktop app's web server makes one (routes/local.py).
+        made = await client.post(
+            f"{API}/v1/local/profiles",
             json={
-                "email": email,
-                "invite_code": INVITE,
+                "name": f"Load {uuid.uuid4().hex[:8]} {n}",
                 "birth_year": today.year - 15,
                 "birth_month": 1,
-                "visitor": secrets.token_hex(32),
             },
-            headers=auth,
+            headers=token("system:local", "system"),
         )
-        signup.raise_for_status()
-        made = await client.post(f"{API}/v1/auth/users", json={"email": email}, headers=auth)
         made.raise_for_status()
         user = made.json()["id"]
         setup = await client.put(
@@ -178,25 +173,26 @@ async def main(argv: list[str]) -> int:
         "MATHS_CORE_SERVICE_TOKEN": maths_token,
         "EDDY_ENVIRONMENT": "test",
         "ANTHROPIC_API_KEY": "",
-        "SIGNUP_LIMIT_SCALE": "100",
-        # It signs students up by email, which only an API outside local mode allows.
-        "EDDY_LOCAL_MODE": "0",
+        "EDDY_LOCAL_MODE": "1",
+        # Enough profiles for every loop, in the one shared E2E database.
+        "LOCAL_PROFILE_LIMIT": "1000000",
     }
     uv = ["uv", "run", "--package"]
-    for step in (["eddy_api.db.local"], ["eddy_api.invites", INVITE, "--uses", "100000"]):
-        subprocess.run(  # noqa: S603 (fixed commands)
-            [*uv, "eddy-api", "python", "-m", *step],
-            cwd=ROOT,
-            env={**os.environ, **env},
-            check=True,
-        )
-    subprocess.run(
-        ["pnpm", "db:migrate"],  # noqa: S607 (pnpm from PATH, as the dev scripts use)
+    subprocess.run(  # noqa: S603 (fixed commands)
+        [*uv, "eddy-api", "python", "-m", "eddy_api.db.local"],
         cwd=ROOT,
         env={**os.environ, **env},
         check=True,
-        shell=os.name == "nt",
     )
+    # Its own database, so it is migrated and seeded with the curriculum here.
+    for script in ("db:migrate", "db:seed"):
+        subprocess.run(  # noqa: S603 (fixed commands)
+            ["pnpm", script],  # noqa: S607 (pnpm from PATH, as the dev scripts use)
+            cwd=ROOT,
+            env={**os.environ, **env},
+            check=True,
+            shell=os.name == "nt",
+        )
     api = start(
         [*uv, "eddy-api", "uvicorn", "eddy_api.main:app", "--port", "8302", "--workers", "2"], env
     )
