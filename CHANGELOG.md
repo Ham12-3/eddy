@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Free and open source (9 December 2026)
+
+- Eddy is free and open source under the MIT licence (ADR-0037): `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue forms for bugs, maths problems and ideas, and a pull request checklist.
+- The landing page (`apps/landing`) offers a free download instead of a price. Its button fetches `Eddy-Setup.exe` from the newest GitHub release, and a new question explains the SmartScreen warning for an unsigned installer.
+- Pushing a version tag such as `v0.1.2` makes the Windows desktop workflow publish a GitHub release with the tested installer.
+- `.github/workflows/landing.yml` publishes the landing page to GitHub Pages.
+
 ### Desktop app, phase 4: the API has no sign-up, parents or email (1 December 2026)
 
 Removed from services/api:

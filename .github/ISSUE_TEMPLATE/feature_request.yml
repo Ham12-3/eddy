@@ -1,0 +1,23 @@
+name: Idea or feature request
+description: Suggest a topic, a misconception to detect or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve for a student or a contributor?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Check
+      options:
+        - label: It uses no exam board (AQA, Pearson or OCR) material.
+          required: true

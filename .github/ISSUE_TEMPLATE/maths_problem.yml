@@ -1,0 +1,21 @@
+name: Maths or explanation problem
+description: A wrong answer, a confusing hint or an explanation that does not help.
+labels: [maths]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: The question and the answer given
+      description: Copy the question and the answer that was entered. Please leave out any personal details.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or unclear?
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What would a good explanation say?

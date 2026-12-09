@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Eddy | An offline GCSE Maths tutor for Windows</title>
+  <meta name="description" content="See how Eddy turns a GCSE Maths mistake into a visual explanation. Try a fraction lesson and download the free Windows app.">
+  <meta property="og:title" content="Eddy | An offline GCSE Maths tutor"><meta property="og:description" content="Try a worked example. Learn offline on Windows. Free and open source."><meta property="og:type" content="website">
+  <meta name="theme-color" content="#f8f6ec"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header id="site-header"><div class="navigation wrap">
+  <a class="brand" href="#main" aria-label="Eddy home"><img src="mark.svg" width="32" height="32" alt="">Eddy</a>
+  <nav class="desktop-links" aria-label="Main navigation">
+    <details class="dropdown"><summary>Explore Eddy</summary><div class="menu-panel explore-panel">
+      <div><span class="menu-label">Learn with Eddy</span><a href="#example"><strong>A worked example</strong><small>Follow one fraction mistake through three steps.</small></a><a href="#practice"><strong>Maths topics</strong><small>See what you can practise in the app.</small></a></div>
+      <div><span class="menu-label">On your PC</span><a href="#offline"><strong>Learning offline</strong><small>Find out where your lessons and progress live.</small></a><a href="#download"><strong>Free download</strong><small>Free for every student, and open source.</small></a></div>
+    </div></details>
+    <a href="#download">Download</a><a href="#questions">Questions</a>
+  </nav>
+  <div class="nav-right"><details class="mobile-menu dropdown"><summary>Menu</summary><div class="menu-panel"><a href="#example">Try the maths</a><a href="#practice">Topics</a><a href="#offline">Learning offline</a><a href="#download">Download</a><a href="#questions">Questions</a></div></details><a class="nav-cta" href="#download">Get Eddy</a></div>
+</div></header>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <img class="hero-painting" src="canal-sky.webp" fetchpriority="high" alt="Evening on an English canal. A badger pauses with a maths book beside a narrowboat.">
+    <div class="hero-copy wrap"><h1 id="hero-title">See where your<br><em>maths went wrong.</em></h1>
+      <p class="intro">Eddy is a GCSE Maths tutor for Windows. It starts with the answer you gave and works through the tricky step with you, even offline.</p>
+      <div class="actions"><a class="button primary" href="#example">Try a lesson</a><a class="button hero-licence" href="#download">Free download</a></div>
+    </div>
+  </section>
+  <section class="wrap workshop" id="example" aria-labelledby="lesson-heading">
+    <div class="lesson-book">
+      <div class="question-page">
+        <p class="folio">Sample lesson <span>/</span> Fractions</p>
+        <h2 id="lesson-heading">What is<br><span class="sum">½ + ¼?</span></h2>
+        <div id="answer-entry">
+          <p>Pick the answer you’d give on paper.</p>
+          <div class="answers" role="group" aria-label="Choose a fraction"><button data-first="2/6">2/6</button><button data-first="3/4">3/4</button><button data-first="1/6">1/6</button></div>
+          <button class="quiet" id="skip-answer">Show me the working</button>
+        </div>
+        <div id="working" hidden>
+          <div class="response" aria-live="polite" aria-atomic="true"><h3 id="step-title"></h3><p id="step-text"></p></div>
+          <div class="lesson-controls"><button class="quiet" id="back">Back</button><button class="ink-button" id="next">Next step</button></div>
+        </div>
+        <div id="transfer" hidden>
+          <p>Try the same idea with eighths.</p>
+          <div class="answers" role="group" aria-label="Choose an answer to one half plus one eighth"><button data-answer="2/10">2/10</button><button data-answer="5/8">5/8</button><button data-answer="3/8">3/8</button></div>
+          <p id="feedback" role="status"></p><button class="quiet" id="restart">Start again</button>
+        </div>
+      </div>
+      <div class="chalkboard" id="diagram" data-stage="start" role="img" aria-label="Two bars of equal length. Half of the first bar and one quarter of the second are shaded.">
+        <div class="diagram-head"><span>Fraction bars</span><span id="stage-label">The question</span></div>
+        <div class="chalk-rows" aria-hidden="true">
+          <div class="strip-line"><span class="strip-label" id="label-a">½</span><div class="bar-holder"><div class="strip" id="bar-a"><i></i></div></div></div>
+          <div class="strip-line"><span class="strip-label" id="label-b">¼</span><div class="bar-holder"><div class="strip" id="bar-b"><i></i><b></b></div></div></div>
+          <div class="brace"><span></span>one whole<span></span></div>
+        </div>
+        <p class="chalk-note" id="diagram-note">Both bars start the same length.</p>
+      </div>
+    </div>
+  </section>
+  <section class="wrap atlas" id="practice" aria-labelledby="atlas-heading">
+    <div class="atlas-intro"><h2 id="atlas-heading">Choose a <em>maths topic.</em></h2><p>Open a question to see a worked example.</p></div>
+    <div class="topic-shelf">
+      <details class="topic"><summary><img src="number-study.webp" alt="" loading="lazy"><span class="topic-family">Number &amp; ratio</span><span class="topic-question">What’s 15% of £60?</span><span class="open-example">Show working</span></summary><div class="topic-answer"><p>10% of £60 is £6. Half of that is 5%, or £3. Add them together to get <strong>£9</strong>.</p><small>Also in Eddy: negative numbers, fractions and ratio.</small></div></details>
+      <details class="topic"><summary><img src="algebra-study.webp" alt="" loading="lazy"><span class="topic-family">Algebra &amp; graphs</span><span class="topic-question">If 2x + 3 = 11, what’s x?</span><span class="open-example">Show working</span></summary><div class="topic-answer"><p>Subtract 3 from both sides. That gives 2x = 8. Divide both sides by 2 to get <strong>x = 4</strong>.</p><small>Also in Eddy: coordinates and straight-line graphs.</small></div></details>
+      <details class="topic"><summary><img src="geometry-study.webp" alt="" loading="lazy"><span class="topic-family">Shape &amp; measure</span><span class="topic-question">A triangle has angles of 50° and 60°. What’s missing?</span><span class="open-example">Show working</span></summary><div class="topic-answer"><p>Angles inside a triangle add up to 180°. Subtract 50° and 60°. The third angle is <strong>70°</strong>.</p><small>Also in Eddy: transformations, area and perimeter.</small></div></details>
+    </div>
+  </section>
+  <section id="offline" class="offline-band"><div class="wrap return-spread">
+    <figure class="today-print"><img src="today-screen.webp" loading="lazy" alt="Eddy’s Today screen shows a Carry on button for unfinished starter questions and a Start button for today’s plan."><figcaption>Inside Eddy <span>/</span> The Today screen on Windows</figcaption></figure>
+    <div class="return-copy"><h2>Back at your desk?</h2><p>Open your profile and choose <strong>Carry on</strong> to finish your starter questions. Your plan, hints and saved work live on the same PC.</p><p>Once Eddy is installed, you can practise with the Wi-Fi switched off.</p></div>
+  </div></section>
+  <section id="download" class="wrap order-section" aria-labelledby="download-heading">
+    <div class="order-strip"><div class="order-copy"><h2 id="download-heading">Eddy for Windows</h2><p>The full desktop app, free for every student: GCSE Maths practice, hints and visual explanations. No account and no payment.</p></div><div class="order-price"><p class="price">Free</p><p>Open source</p><!--DOWNLOAD--></div></div>
+    <div id="questions" class="support"><h3>Before you download</h3><div>
+      <details><summary>Will Eddy run on my computer?</summary><p>You’ll need a 64-bit Windows PC with an Intel or AMD processor. The installer adds Eddy to your Start menu.</p></details>
+      <details><summary>When do I need an internet connection?</summary><p>You need a connection to download Eddy. Lessons, hints and explanations run offline after installation.</p></details>
+      <details><summary>Windows says it protected my PC. Is Eddy safe?</summary><p>Eddy is not code-signed yet, so Windows SmartScreen may show a warning the first time. Choose More info, then Run anyway. Only download Eddy from this page or from its GitHub releases.</p></details>
+      <details><summary>Who makes Eddy?</summary><p>Eddy is free and open source under the MIT licence. You can read the code, report a problem or help improve it <a href="https://github.com/Ham12-3/eddy">on GitHub</a>.</p></details>
+      <details><summary>Can I switch computers mid-lesson?</summary><p>Your profile and progress are saved on the PC where you study. Open the same profile on that PC to resume your lesson.</p></details>
+    </div></div>
+  </section>
+</main>
+<footer class="field-footer"><img class="footer-art" src="meadow.webp" loading="lazy" alt="A badger packs its notebook beside a line of geometry sketches in a meadow."><div class="wrap footer-inner">
+  <div class="footer-identity"><a class="brand" href="#main" aria-label="Eddy home"><img src="mark.svg" width="30" height="30" alt="">Eddy</a><span>Your offline GCSE Maths tutor.</span></div>
+  <nav class="foot-nav" aria-label="Footer navigation"><a href="#example">Sample lesson</a><a href="#practice">Maths topics</a><a href="#offline">Offline learning</a><a href="#download">Download</a><a href="#questions">Questions</a><a href="https://github.com/Ham12-3/eddy">GitHub</a><a href="#main">Back to top</a></nav>
+  <small>© Eddy contributors. Free and open source under the MIT licence.</small>
+</div></footer>
+<script src="lesson.js" defer></script>
+</body></html>
+
+
