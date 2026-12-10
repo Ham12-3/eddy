@@ -701,7 +701,7 @@ Status: Accepted (10 December 2026). The product owner chose to publish Eddy on 
 - **Decision:**
   - **An MSIX package** made by `pnpm --filter @eddy/desktop dist:store` from the same parts as the set-up program, for x64 and Windows 10 version 2004 or later.
   - **Write virtualisation off** (`desktop6:FileSystemWriteVirtualization`, with the restricted capability `unvirtualizedResources`), so the Store edition uses `%LOCALAPPDATA%\Eddy` exactly as the set-up program does and the privacy notice stays true for both. Partner Center asks why the capability is needed; the README gives the answer.
-  - **Identity from Partner Center** in `EDDY_STORE_*` environment values, not in the repository's code; without them the package is a local test package.
+  - **Identity from Partner Center**, kept in `electron-builder.config.mjs` because the values are public. First planned as `EDDY_STORE_*` environment values; once the name was reserved ("Eddy GCSE Maths", publisher "Eddy Maths", 10 December 2026; "Eddy" was taken) a fixed identity proved simpler and cannot be forgotten at build time.
   - **The installed Windows SDK's packaging tools**, as electron-builder's own copies failed on the development machine.
   - **The website** leads with the Store when `EDDY_STORE_URL` is set, and keeps the direct download for computers without the Store.
 - **Consequences:**

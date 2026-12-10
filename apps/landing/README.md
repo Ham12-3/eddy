@@ -6,3 +6,4 @@ Eddy is free. The download button points at `Eddy-Setup.exe` on the newest GitHu
 
 The site is hosted on Vercel as the project `eddy-gcse-maths` (https://eddy-gcse-maths.vercel.app), deployed by hand: build, then run `vercel deploy --prod` from `dist`. `EDDY_DOWNLOAD_SOON=1` shows "Free download coming soon" in place of the button, for when no release exists yet.
 
+`public/privacy.html` is the app's full privacy notice, word for word, for the Microsoft Store listing; `apps/web/src/content/privacy-website.test.ts` fails if it drifts from `apps/web/src/content/privacy-local.tsx`. `public/vercel.json` serves it at `/privacy`.

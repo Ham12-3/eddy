@@ -6,7 +6,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync } 
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { LOCAL_TEST_IDENTITY, configFor, storeIdentity } from "../electron-builder.config.mjs";
+import { configFor } from "../electron-builder.config.mjs";
 import { desktopDir } from "./paths.mjs";
 
 const release = path.join(desktopDir, "release");
@@ -124,14 +124,19 @@ describe("the packed program", { skip: !existsSync(program) && "not built" }, ()
     ]);
   });
 
-  it("is the kind of build its set-up program says it is", () => {
+  it("is the kind of build its set-up program or Store package says it is", () => {
     const manifest = JSON.parse(openArchive().read("package.json"));
     assert.equal(manifest.name, "eddy");
     assert.equal(typeof manifest.eddy?.preview, "boolean");
-    const name = manifest.eddy.preview ? "Eddy-Preview-Setup" : "Eddy-Setup";
+    const kind = manifest.eddy.preview ? "Eddy-Preview" : "Eddy";
+    // `dist` and `dist:store` both pack this folder, so the newest of either was made from it.
+    const made = [
+      `${kind}-Setup-${manifest.version}.exe`,
+      `${kind}-Store-${manifest.version}.appx`,
+    ];
     assert.ok(
-      existsSync(path.join(release, `${name}-${manifest.version}.exe`)),
-      `${name}-${manifest.version}.exe was made with this program`,
+      made.some((file) => existsSync(path.join(release, file))),
+      `${made.join(" or ")} was made with this program`,
     );
   });
 
@@ -164,20 +169,10 @@ describe("the Microsoft Store package", () => {
     }
   });
 
-  it("takes its identity from Partner Center, and is a local test package until then", () => {
-    assert.equal(storeIdentity({}), LOCAL_TEST_IDENTITY);
-    assert.equal(storeIdentity({ EDDY_STORE_IDENTITY_NAME: "Eddy.Tutor" }), LOCAL_TEST_IDENTITY);
-    assert.deepEqual(
-      storeIdentity({
-        EDDY_STORE_IDENTITY_NAME: " 12345Eddy.Eddy ",
-        EDDY_STORE_PUBLISHER: "CN=00000000-0000-0000-0000-000000000000",
-        EDDY_STORE_PUBLISHER_DISPLAY_NAME: "Eddy",
-      }),
-      {
-        identityName: "12345Eddy.Eddy",
-        publisher: "CN=00000000-0000-0000-0000-000000000000",
-        publisherDisplayName: "Eddy",
-      },
-    );
+  it("carries the identity and name reserved in Partner Center", () => {
+    assert.equal(appx?.identityName, "EddyMaths.EddyGCSEMaths");
+    assert.equal(appx?.publisher, "CN=A16FBD26-948C-4FD1-89BB-C6700337C6A3");
+    assert.equal(appx?.publisherDisplayName, "Eddy Maths");
+    assert.equal(appx?.displayName, "Eddy GCSE Maths");
   });
 });

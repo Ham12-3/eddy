@@ -82,12 +82,9 @@ without showing anything. Removing Eddy leaves the data folder below.
 the Microsoft Store (ADR-0038). The Store signs it after certification, so students see no
 unknown-publisher warning, and the Store installs updates.
 
-- **Identity.** Reserve the name in Partner Center, then copy the three values on the app's
-  Product identity page into `EDDY_STORE_IDENTITY_NAME` (Package/Identity/Name),
-  `EDDY_STORE_PUBLISHER` (Package/Identity/Publisher, `CN=...`) and
-  `EDDY_STORE_PUBLISHER_DISPLAY_NAME` before building. They are public, not secrets. Without
-  them the package has a local test identity: it installs in Developer Mode but the Store
-  refuses it.
+- **Identity.** The app is reserved in Partner Center as "Eddy GCSE Maths" (Store ID
+  `9P1G60S3TT10`, publisher "Eddy Maths"). Its three Product identity values are in
+  `electron-builder.config.mjs`; they are public, and the Store refuses a package that differs.
 - **The same data folder.** `store/AppxManifest.xml` turns off file-system write
   virtualisation (the restricted capability `unvirtualizedResources`), so profiles live in
   `%LOCALAPPDATA%\Eddy` exactly as with the set-up program, and removing the app leaves them, as
