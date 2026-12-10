@@ -1,9 +1,34 @@
 // pnpm --filter @eddy/desktop dist           a build for students
 // pnpm --filter @eddy/desktop dist:preview   a preview build for the people making Eddy
+// pnpm --filter @eddy/desktop dist:store     the Microsoft Store package (ADR-0038)
 //
 // Packs the shell and the built parts (`resources/`, made by `pnpm build`) into one Windows
-// set-up program (ADR-0036). It installs for the person who runs it, with no administrator
-// rights, and needs no internet then or afterwards.
+// set-up program (ADR-0036), or into an MSIX package for the Microsoft Store. Either installs
+// for the person who runs it, with no administrator rights, and needs no internet then or
+// afterwards.
+
+/**
+ * The Store package's identity. Partner Center gives all three on the app's Product identity
+ * page once the name "Eddy" is reserved; they are public, not secrets. Until they are set the
+ * package carries a local test identity: it installs on a computer in Developer Mode, but the
+ * Store refuses it.
+ * @param {NodeJS.ProcessEnv} env
+ */
+export function storeIdentity(env) {
+  const identityName = env.EDDY_STORE_IDENTITY_NAME?.trim();
+  const publisher = env.EDDY_STORE_PUBLISHER?.trim();
+  const publisherDisplayName = env.EDDY_STORE_PUBLISHER_DISPLAY_NAME?.trim();
+  if (identityName && publisher && publisherDisplayName) {
+    return { identityName, publisher, publisherDisplayName };
+  }
+  return LOCAL_TEST_IDENTITY;
+}
+
+export const LOCAL_TEST_IDENTITY = Object.freeze({
+  identityName: "Eddy.LocalTest",
+  publisher: "CN=Eddy Local Test",
+  publisherDisplayName: "Eddy",
+});
 
 /**
  * @param {{ preview: boolean }} options A preview uses the development environment and
@@ -15,7 +40,8 @@ export function configFor({ preview }) {
     appId: "uk.eddy.desktop",
     productName: "Eddy",
     copyright: "Eddy",
-    directories: { output: "release" },
+    // `store/` holds the Microsoft Store package's manifest and tiles (`appx`, below).
+    directories: { output: "release", buildResources: "store" },
     // The installed folder and its entry in Windows are named after `name`, not after the
     // workspace package ("@eddy/desktop"). The preview flag in package.json is for running from
     // source; what is packed carries the one chosen here.
@@ -55,6 +81,25 @@ export function configFor({ preview }) {
       // Windows account's local app-data folder (apps/desktop/README.md). The full privacy
       // notice says how to remove that too.
       deleteAppDataOnUninstall: false,
+    },
+    // The Microsoft Store package (`pnpm dist:store`). The Store signs it after certification,
+    // so it needs no certificate of ours and Windows shows no unknown-publisher warning.
+    appx: {
+      ...storeIdentity(process.env),
+      applicationId: "Eddy",
+      displayName: preview ? "Eddy Preview" : "Eddy",
+      backgroundColor: "#223d36", // cliche-lint-allow: raw-colour (the Store tile matches the Eddy mark, not a page)
+      languages: ["en-GB"],
+      artifactName: preview
+        ? "Eddy-Preview-Store-${version}.${ext}"
+        : "Eddy-Store-${version}.${ext}",
+      // Write virtualisation is off so profiles stay in %LOCALAPPDATA%\Eddy, as with the set-up
+      // program, and survive removing the app (store/AppxManifest.xml says why).
+      customManifestPath: "AppxManifest.xml",
+      capabilities: ["runFullTrust", "unvirtualizedResources"],
+      // Windows 10 version 2004, the first to read desktop6:FileSystemWriteVirtualization.
+      minVersion: "10.0.19041.0",
+      maxVersionTested: "10.0.26100.0",
     },
     // The shell is only ever Eddy. It cannot be turned into a general script runner, told what
     // to load by an environment variable, or opened to a debugger, and its own code is loaded
