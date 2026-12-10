@@ -8,27 +8,18 @@
 // afterwards.
 
 /**
- * The Store package's identity. Partner Center gives all three on the app's Product identity
- * page once the name "Eddy" is reserved; they are public, not secrets. Until they are set the
- * package carries a local test identity: it installs on a computer in Developer Mode, but the
- * Store refuses it.
- * @param {NodeJS.ProcessEnv} env
+ * The Store package's identity, from the app's Product identity page in Partner Center
+ * (reserved as "Eddy GCSE Maths", Store ID 9P1G60S3TT10, 10 December 2026). The values are
+ * public. The Store refuses a package whose identity or display name differs from these.
  */
-export function storeIdentity(env) {
-  const identityName = env.EDDY_STORE_IDENTITY_NAME?.trim();
-  const publisher = env.EDDY_STORE_PUBLISHER?.trim();
-  const publisherDisplayName = env.EDDY_STORE_PUBLISHER_DISPLAY_NAME?.trim();
-  if (identityName && publisher && publisherDisplayName) {
-    return { identityName, publisher, publisherDisplayName };
-  }
-  return LOCAL_TEST_IDENTITY;
-}
-
-export const LOCAL_TEST_IDENTITY = Object.freeze({
-  identityName: "Eddy.LocalTest",
-  publisher: "CN=Eddy Local Test",
-  publisherDisplayName: "Eddy",
+export const STORE_IDENTITY = Object.freeze({
+  identityName: "EddyMaths.EddyGCSEMaths",
+  publisher: "CN=A16FBD26-948C-4FD1-89BB-C6700337C6A3",
+  publisherDisplayName: "Eddy Maths",
 });
+
+/** The name reserved in Partner Center, which the Store package must carry. */
+export const STORE_DISPLAY_NAME = "Eddy GCSE Maths";
 
 /**
  * @param {{ preview: boolean }} options A preview uses the development environment and
@@ -85,9 +76,9 @@ export function configFor({ preview }) {
     // The Microsoft Store package (`pnpm dist:store`). The Store signs it after certification,
     // so it needs no certificate of ours and Windows shows no unknown-publisher warning.
     appx: {
-      ...storeIdentity(process.env),
+      ...STORE_IDENTITY,
       applicationId: "Eddy",
-      displayName: preview ? "Eddy Preview" : "Eddy",
+      displayName: preview ? "Eddy Preview" : STORE_DISPLAY_NAME,
       backgroundColor: "#223d36", // cliche-lint-allow: raw-colour (the Store tile matches the Eddy mark, not a page)
       languages: ["en-GB"],
       artifactName: preview

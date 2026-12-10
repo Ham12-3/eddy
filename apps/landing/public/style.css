@@ -1079,3 +1079,39 @@ em {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.policy {
+  max-width: 46rem;
+  padding-block: 7rem 4rem;
+  line-height: 1.6;
+}
+
+.policy h1 {
+  margin-bottom: 1rem;
+}
+
+.policy h2 {
+  margin-bottom: 0.75rem;
+}
+
+.policy section {
+  margin-block: 2.5rem;
+}
+
+.policy p + p {
+  margin-top: 0.75rem;
+}
+
+.policy ul {
+  padding-left: 1.5rem;
+}
+
+.policy li + li {
+  margin-top: 0.5rem;
+}
+
+.policy-note a,
+.policy p > a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

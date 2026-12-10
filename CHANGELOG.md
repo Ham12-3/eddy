@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The website publishes the app's full privacy notice at `/privacy` (word for word, checked by `apps/web/src/content/privacy-website.test.ts`), which the Store listing links to, and its footer links to it.
+- Store listing screenshots in `apps/desktop/store/listing`, framed from the E2E captures.
+- The Store package carries the identity reserved in Partner Center: "Eddy GCSE Maths", published by "Eddy Maths" (Store ID 9P1G60S3TT10).
+
 ## 0.1.2 (10 December 2026)
 
 The first free release, published on GitHub.
