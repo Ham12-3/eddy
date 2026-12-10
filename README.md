@@ -28,6 +28,14 @@ Then open http://localhost:3300 and make a profile. To build the desktop app and
 
 Set the version in `apps/desktop/package.json`, merge to `master`, then push a matching tag, for example `git tag v0.1.2 && git push origin v0.1.2`. The Windows desktop workflow builds and tests the installer and publishes a GitHub release with `Eddy-Setup-0.1.2.exe` and the same file as `Eddy-Setup.exe`, which the website's download button always fetches. The website itself (`apps/landing`) is published to GitHub Pages by `.github/workflows/landing.yml`.
 
+## Counting downloads
+
+Eddy collects nothing about the people who use it, so downloads are counted where they happen:
+
+- **Direct downloads:** GitHub counts every download of a release file. Run
+  `gh api repos/Ham12-3/eddy/releases --jq '.[] | .tag_name as $t | .assets[] | "\($t) \(.name): \(.download_count)"'`.
+- **Microsoft Store:** Partner Center, Apps and games, Eddy, Analytics, shows acquisitions and installs.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The installer also carries third-party parts under their own licences, each shipped beside it: PostgreSQL, llama.cpp, the LiquidAI hint model and the fonts.

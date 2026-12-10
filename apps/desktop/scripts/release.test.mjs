@@ -2,11 +2,11 @@
 // The first tests need no build. The rest read `release/win-unpacked` and skip when it has not
 // been made (`pnpm --filter @eddy/desktop dist`).
 import assert from "node:assert/strict";
-import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { configFor } from "../electron-builder.config.mjs";
+import { LOCAL_TEST_IDENTITY, configFor, storeIdentity } from "../electron-builder.config.mjs";
 import { desktopDir } from "./paths.mjs";
 
 const release = path.join(desktopDir, "release");
@@ -137,5 +137,47 @@ describe("the packed program", { skip: !existsSync(program) && "not built" }, ()
 
   it("ships no helper for asking for an administrator password", () => {
     assert.equal(existsSync(path.join(unpacked, "resources", "elevate.exe")), false);
+  });
+});
+
+describe("the Microsoft Store package", () => {
+  const appx = configFor({ preview: false }).appx;
+
+  it("keeps profiles in the same folder as the set-up program, so removing Eddy leaves them", () => {
+    assert.deepEqual(appx?.capabilities, ["runFullTrust", "unvirtualizedResources"]);
+    assert.equal(appx?.customManifestPath, "AppxManifest.xml");
+    const manifest = readFileSync(path.join(desktopDir, "store", "AppxManifest.xml"), "utf8");
+    assert.match(
+      manifest,
+      /<desktop6:FileSystemWriteVirtualization>disabled<\/desktop6:FileSystemWriteVirtualization>/,
+    );
+    // desktop6 needs Windows 10 version 2004 or later.
+    assert.equal(appx?.minVersion, "10.0.19041.0");
+  });
+
+  it("has a tile for every size the manifest names", () => {
+    const tiles = readdirSync(path.join(desktopDir, "store", "appx"));
+    for (const name of ["StoreLogo", "Square44x44Logo", "Square150x150Logo", "Wide310x150Logo"]) {
+      for (const scale of ["scale-100", "scale-200"]) {
+        assert.ok(tiles.includes(`${name}.${scale}.png`), `${name}.${scale}.png`);
+      }
+    }
+  });
+
+  it("takes its identity from Partner Center, and is a local test package until then", () => {
+    assert.equal(storeIdentity({}), LOCAL_TEST_IDENTITY);
+    assert.equal(storeIdentity({ EDDY_STORE_IDENTITY_NAME: "Eddy.Tutor" }), LOCAL_TEST_IDENTITY);
+    assert.deepEqual(
+      storeIdentity({
+        EDDY_STORE_IDENTITY_NAME: " 12345Eddy.Eddy ",
+        EDDY_STORE_PUBLISHER: "CN=00000000-0000-0000-0000-000000000000",
+        EDDY_STORE_PUBLISHER_DISPLAY_NAME: "Eddy",
+      }),
+      {
+        identityName: "12345Eddy.Eddy",
+        publisher: "CN=00000000-0000-0000-0000-000000000000",
+        publisherDisplayName: "Eddy",
+      },
+    );
   });
 });

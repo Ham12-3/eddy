@@ -4,23 +4,45 @@ import { fileURLToPath } from "node:url";
 const root = new URL("./", import.meta.url);
 const assets = new URL("public/", root);
 const output = new URL("dist/", root);
-// Eddy is free. The button downloads the installer attached to the newest GitHub release, which
-// the Windows desktop workflow publishes under this fixed name whenever a version tag is pushed.
-const downloadLink =
-  process.env.EDDY_DOWNLOAD_URL?.trim() ||
-  "https://github.com/Ham12-3/eddy/releases/latest/download/Eddy-Setup.exe";
-const download = new URL(downloadLink);
-if (download.protocol !== "https:" || download.username || download.password) {
-  throw new Error("Use a public HTTPS download URL.");
+/**
+ * A public HTTPS link, escaped for an attribute.
+ * @param {string} link
+ * @param {string} what
+ */
+function safeHref(link, what) {
+  const url = new URL(link);
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new Error("Use a public HTTPS " + what + " URL.");
+  }
+  return url.href.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
-const href = download.href
-  .replaceAll("&", "&amp;")
-  .replaceAll('"', "&quot;")
-  .replaceAll("<", "&lt;");
-const action =
-  '<a class="button purchase" href="' +
-  href +
-  '">Download for Windows</a><p class="buy-note">Free. 64-bit Windows, about 450 MB.</p>';
+
+// Eddy is free. The direct download is the installer on the newest GitHub release, which the
+// Windows desktop workflow publishes under this fixed name whenever a version tag is pushed.
+const download = safeHref(
+  process.env.EDDY_DOWNLOAD_URL?.trim() ||
+    "https://github.com/Ham12-3/eddy/releases/latest/download/Eddy-Setup.exe",
+  "download",
+);
+// Once Eddy is on the Microsoft Store, set EDDY_STORE_URL to its listing
+// (https://apps.microsoft.com/detail/<Store ID>). The Store copy is signed by Microsoft, so it
+// installs with no warning and updates itself; the direct download stays for computers
+// without the Store.
+const storeLink = process.env.EDDY_STORE_URL?.trim();
+// Before the first release exists the download link would answer "not found", so
+// EDDY_DOWNLOAD_SOON=1 shows that the free download is on its way instead.
+const soon = process.env.EDDY_DOWNLOAD_SOON === "1";
+const action = soon
+  ? '<p class="closed">Free download coming soon</p><p class="buy-note">Eddy will be free to download here very shortly.</p>'
+  : storeLink
+    ? '<a class="button purchase" href="' +
+      safeHref(storeLink, "Microsoft Store") +
+      '">Get it from the Microsoft Store</a><p class="buy-note">Free. Installs and updates through the Microsoft Store. No Store on your PC? <a href="' +
+      download +
+      '">Download the installer</a> (about 450 MB).</p>'
+    : '<a class="button purchase" href="' +
+      download +
+      '">Download for Windows</a><p class="buy-note">Free. 64-bit Windows, about 450 MB.</p>';
 await mkdir(output, { recursive: true });
 await cp(assets, output, { recursive: true });
 const template = await readFile(new URL("index.template.html", root), "utf8");

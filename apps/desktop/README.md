@@ -31,6 +31,7 @@ secret, so another program or Windows account on the computer gets nothing from 
 | Test the whole app, no window | `pnpm --filter @eddy/desktop test:app`  |
 | Make the set-up program      | `pnpm --filter @eddy/desktop dist`      |
 | The same, as a preview       | `pnpm --filter @eddy/desktop dist:preview` |
+| The Microsoft Store package  | `pnpm --filter @eddy/desktop dist:store` |
 
 The build needs Python 3.12 and uv. It checks that PyInstaller can run before replacing the
 Python programs. The build writes to `resources/` and keeps downloads in `.cache/`.
@@ -74,6 +75,36 @@ without showing anything. Removing Eddy leaves the data folder below.
   plain files and are not checked. `scripts/release.test.mjs` reads the fuses back.
 - **To try the installed copy, start it from the Start menu.** A copy started from a Claude
   session's shell keeps its data in that app's private folder, not in the folder below.
+
+## The Microsoft Store package
+
+`dist:store` packs the same parts into `release/Eddy-Store-<version>.appx`, an MSIX package for
+the Microsoft Store (ADR-0038). The Store signs it after certification, so students see no
+unknown-publisher warning, and the Store installs updates.
+
+- **Identity.** Reserve the name in Partner Center, then copy the three values on the app's
+  Product identity page into `EDDY_STORE_IDENTITY_NAME` (Package/Identity/Name),
+  `EDDY_STORE_PUBLISHER` (Package/Identity/Publisher, `CN=...`) and
+  `EDDY_STORE_PUBLISHER_DISPLAY_NAME` before building. They are public, not secrets. Without
+  them the package has a local test identity: it installs in Developer Mode but the Store
+  refuses it.
+- **The same data folder.** `store/AppxManifest.xml` turns off file-system write
+  virtualisation (the restricted capability `unvirtualizedResources`), so profiles live in
+  `%LOCALAPPDATA%\Eddy` exactly as with the set-up program, and removing the app leaves them, as
+  the privacy notice says. In the Partner Center submission, explain the capability: "Eddy keeps
+  each student's work in %LOCALAPPDATA%\Eddy and its privacy notice promises that removing the
+  app does not delete it."
+- **Tiles** are in `store/appx`, drawn from the Eddy mark.
+- **Packaging tools.** `dist:store` uses the newest Windows SDK installed (the Windows SDK, or
+  Visual Studio's Windows SDK component), as on GitHub's Windows runners. electron-builder's
+  own copies of makeappx and makepri failed on the development machine. Set
+  `ELECTRON_BUILDER_WINDOWS_KITS_PATH` to choose another SDK folder.
+- **To try a package on this computer,** turn on Developer Mode, unpack it with
+  `makeappx unpack /p release\Eddy-Store-<version>.appx /d <folder>` (from the SDK's `bin`
+  folder) and run `Add-AppxPackage -Register <folder>\AppxManifest.xml` in PowerShell. Start
+  Eddy from the Start menu. `Get-AppxPackage Eddy* | Remove-AppxPackage` removes it, and leaves
+  `%LOCALAPPDATA%\Eddy` in place. This was tried on 10 December 2026: the services started, the
+  profile picker opened on the existing profiles' folder, and removing the package left the data.
 
 ## Where a student's data lives
 

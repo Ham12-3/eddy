@@ -689,3 +689,23 @@ Status: Accepted (9 December 2026). The product owner chose to give Eddy away in
   - The installer is not code-signed, so Windows SmartScreen warns on first run. The page says so and how to continue. Free signing for open source projects (for example the SignPath Foundation) is a later step.
   - Contributions follow `CONTRIBUTING.md`; the safeguarding wording still changes only with the safeguarding lead's approval.
   - The privacy notice is unchanged: nothing about where a student's data lives depends on the price.
+
+## ADR-0038: The Microsoft Store edition
+
+Status: Accepted (10 December 2026). The product owner chose to publish Eddy on the Microsoft Store beside the direct download, at no cost.
+
+- **Context:**
+  - The direct installer is not code-signed, so Windows SmartScreen warns students before it runs. A code-signing certificate costs money every year.
+  - Since September 2025 an individual can register on the Microsoft Store for free (since May 2026 a company can too). The Store signs an MSIX package itself after certification, and installs updates.
+  - An MSIX app's writes to `%LOCALAPPDATA%` are normally moved into the package's own folder and deleted when the app is removed. Eddy keeps every profile there, and its privacy notice says that removing Eddy leaves them and how to delete them (ADR-0036).
+- **Decision:**
+  - **An MSIX package** made by `pnpm --filter @eddy/desktop dist:store` from the same parts as the set-up program, for x64 and Windows 10 version 2004 or later.
+  - **Write virtualisation off** (`desktop6:FileSystemWriteVirtualization`, with the restricted capability `unvirtualizedResources`), so the Store edition uses `%LOCALAPPDATA%\Eddy` exactly as the set-up program does and the privacy notice stays true for both. Partner Center asks why the capability is needed; the README gives the answer.
+  - **Identity from Partner Center** in `EDDY_STORE_*` environment values, not in the repository's code; without them the package is a local test package.
+  - **The installed Windows SDK's packaging tools**, as electron-builder's own copies failed on the development machine.
+  - **The website** leads with the Store when `EDDY_STORE_URL` is set, and keeps the direct download for computers without the Store.
+- **Consequences:**
+  - Certification can refuse the restricted capability. If it does, the fallback is to keep virtualisation on and change the privacy notice for the Store edition, which needs the product owner's approval.
+  - A student who installs both editions shares one data folder between them. Only one can run at a time, as the database allows one server.
+  - Tried on 10 December 2026 on the development machine in Developer Mode: every service started from the package, the profile picker opened, nothing was written inside the package's folder, and removing the package left the data.
+

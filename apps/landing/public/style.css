@@ -1075,3 +1075,7 @@ em {
     --drift: 0px !important;
   }
 }
+.buy-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

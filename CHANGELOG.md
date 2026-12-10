@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### The Microsoft Store edition (10 December 2026)
+
+- `pnpm --filter @eddy/desktop dist:store` makes an MSIX package for the Microsoft Store (ADR-0038), with tiles drawn from the Eddy mark (`apps/desktop/store/appx`) and a manifest that keeps profiles in `%LOCALAPPDATA%\Eddy`, so removing the app leaves them, as the privacy notice says.
+- The package's identity comes from Partner Center through `EDDY_STORE_IDENTITY_NAME`, `EDDY_STORE_PUBLISHER` and `EDDY_STORE_PUBLISHER_DISPLAY_NAME`; without them it is a local test package.
+- The Store build uses the installed Windows SDK's packaging tools (`scripts/windows-kits.mjs`).
+- The landing page leads with a Microsoft Store button when `EDDY_STORE_URL` is set, and keeps the direct download beside it.
+
 ### Free and open source (9 December 2026)
 
 - Eddy is free and open source under the MIT licence (ADR-0037): `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue forms for bugs, maths problems and ideas, and a pull request checklist.
