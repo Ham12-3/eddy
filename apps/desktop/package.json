@@ -1,6 +1,6 @@
 {
   "name": "@eddy/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "The Eddy desktop app (ADR-0036): one window, and every service on this computer.",
@@ -9,13 +9,15 @@
     "preview": true
   },
   "scripts": {
-    "build": "pnpm build:shell && pnpm build:scene-check && pnpm build:web && pnpm build:python && pnpm build:postgres",
+    "build": "pnpm build:hints && pnpm build:python && pnpm build:shell && pnpm build:scene-check && pnpm build:web && pnpm build:postgres",
+    "build:hints": "uv run --locked python scripts/build-hints.py",
     "build:shell": "node scripts/build-shell.mjs",
     "build:scene-check": "node scripts/build-scene-check.mjs",
     "build:web": "node scripts/build-web.mjs",
     "build:python": "node scripts/build-python.mjs",
     "build:postgres": "node scripts/fetch-postgres.mjs",
     "start": "electron .",
+    "dev:mac": "bash scripts/dev-mac.sh",
     "dist": "node scripts/dist.mjs",
     "dist:preview": "node scripts/dist.mjs --preview",
     "lint": "eslint .",

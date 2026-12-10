@@ -15,7 +15,7 @@ if (!dataDir) {
 }
 
 const running = await startServices({
-  resources: resourcesDir,
+  resources: process.argv[3] ?? resourcesDir,
   dataDir,
   environment: "development",
   onFailure: (name, reason) => {

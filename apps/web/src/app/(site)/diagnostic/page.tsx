@@ -10,7 +10,7 @@ import { DiagnosticRunner } from "./DiagnosticRunner";
 export const metadata: Metadata = { title: "Getting started" };
 
 export default async function DiagnosticPage() {
-  const { api } = await requireStudent();
+  const { api, me } = await requireStudent();
   const { data } = await api.POST("/v1/diagnostic");
   if (!data) {
     return (
@@ -29,7 +29,7 @@ export default async function DiagnosticPage() {
       title="Getting started"
       lead="A few questions so Eddy knows where to begin. It takes about 15 minutes, and you can stop and carry on later."
     >
-      <DiagnosticRunner initial={data} />
+      <DiagnosticRunner initial={data} reduce={me.preferences.motion === "reduce"} />
     </Page>
   );
 }

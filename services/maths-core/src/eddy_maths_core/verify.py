@@ -141,6 +141,10 @@ def matched_misconceptions(item: Item, written: Any, value: sympy.Basic) -> list
 
 
 def check_answer(item: Item, written: Any) -> AnswerCheck:
+    # "No solution" is a complete answer. It cannot be a factor in an expression.
+    if written == "EmptySet":
+        correct = item.answer == sympy.S.EmptySet
+        return AnswerCheck(correct=correct, equivalent=correct)
     try:
         response = read_response(written)
     except MathJsonError as error:

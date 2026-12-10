@@ -3,8 +3,8 @@
 //   apps/web/.env.local          service-token private key (web signs, ADR-0008) and the
 //                                secret the profile cookie's key is derived from
 //   services/api/.env            service-token public key, service tokens, local database URL,
-//                                EDDY_ENVIRONMENT=development, EDDY_LOCAL_MODE=1 and an empty
-//                                REDIS_URL (the desktop app's settings, ADR-0036)
+//                                EDDY_ENVIRONMENT=development and EDDY_LOCAL_MODE=1 (the
+//                                desktop app's mode, ADR-0036)
 //   services/maths-core/.env     maths-core token
 //   workers/scene-check/.env     scene-check token (ADR-0030)
 // Prints file and key names only, never values.
@@ -111,9 +111,8 @@ const files = {
       // Local development: the ZDR gate's local-database exception and the unapproved
       // safeguarding draft are allowed here only (ADR-0031).
       EDDY_ENVIRONMENT: "development",
-      // Eddy is a desktop app (ADR-0036): profiles in place of sign-in, and no Redis.
+      // Eddy is a desktop app (ADR-0036): profiles in place of sign-in.
       EDDY_LOCAL_MODE: "1",
-      REDIS_URL: "",
     },
     ["SERVICE_TOKEN_PUBLIC_KEY_B64", "MATHS_CORE_SERVICE_TOKEN", "SCENE_CHECK_SERVICE_TOKEN"],
   ],

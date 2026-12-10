@@ -4,7 +4,7 @@
 It generates the Tier L scenes students asked for, then reviews Tier L scenes after they are
 served (scenes/review.py). It needs Claude, the scene-check service and maths-core. Without Tier L
 (no Anthropic key, or no ZDR confirmation against a non-local database) it says so and runs only
-the privacy and safeguarding jobs, every 15 minutes (ADR-0034).
+the privacy jobs, every 15 minutes (ADR-0034).
 Over the daily budget it does nothing until there is room.
 """
 
@@ -85,8 +85,8 @@ def run_once(
     return False
 
 
-#: How often the privacy and safeguarding jobs run (ADR-0034): alerts first, then purges and
-#: erasures, so the safeguarding lead hears of a concern before anything is erased.
+#: How often the privacy jobs run (ADR-0034). Eddy alerts nobody: a safeguarding record stays
+#: on the computer (ADR-0036).
 PRIVACY_EVERY_S = 15 * 60
 
 
@@ -94,7 +94,6 @@ def privacy_tick(sessions: sessionmaker[Session], settings: Settings) -> None:
     """One run of the privacy jobs. A failure is logged and retried on the next tick."""
     with sessions() as session:
         for name, job in (
-            ("alerts", lambda: jobs.alerts(session, settings)),
             ("purge", lambda: jobs.purge(session, settings)),
             (
                 "erasures",

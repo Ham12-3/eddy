@@ -6,6 +6,8 @@ import {
   Card,
   ConfidencePicker,
   Feedback,
+  englishAnswerToMathJson,
+  LatexError,
   linkClassName,
   LiveRegion,
   type Confidence,
@@ -19,6 +21,7 @@ import type { Preferences } from "@/lib/session";
 
 import { sendInput, type LessonInput, type LessonOut } from "../actions";
 import { LessonScene } from "./LessonScene";
+import { LessonSolution } from "./LessonSolution";
 
 type Entry = Record<string, unknown> & { type: string; turn?: number };
 
@@ -28,7 +31,15 @@ function text(entry: Entry, key: string): string {
 }
 
 /** One thing the lesson showed: a tutor message, a question, a mark, a scene, the script. */
-function OutboxEntry({ entry, preferences }: { entry: Entry; preferences: Preferences }) {
+function OutboxEntry({
+  entry,
+  preferences,
+  fresh,
+}: {
+  entry: Entry;
+  preferences: Preferences;
+  fresh: boolean;
+}) {
   switch (entry.type) {
     case "tutor":
       return (
@@ -62,6 +73,18 @@ function OutboxEntry({ entry, preferences }: { entry: Entry; preferences: Prefer
         <Feedback kind="info" title="Not quite">
           <p className="m-0">Let&apos;s look at it together.</p>
         </Feedback>
+      );
+    case "solution":
+      return (
+        <LessonSolution
+          stem={text(entry, "stem")}
+          latex={text(entry, "latex")}
+          method={text(entry, "method")}
+          blank={entry.blank === true}
+          negatives={entry.negatives as { a: number; b: number } | null}
+          reduce={preferences.motion === "reduce"}
+          autoPlay={fresh && entry.blank === true}
+        />
       );
     case "scene":
       return (
@@ -119,8 +142,10 @@ export function LessonRunner({
   const [pending, startTransition] = useTransition();
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [message, setMessage] = useState("");
+  const [reply, setReply] = useState("");
   const [timeUp, setTimeUp] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const history = useRef<HTMLOListElement>(null);
+  const [firstNewEntry, setFirstNewEntry] = useState<number | null>(null);
   const waiting = new Set(lesson.waiting_for);
 
   useEffect(() => {
@@ -130,45 +155,84 @@ export function LessonRunner({
   }, [preferences.session_minutes]);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-  }, [entries.length]);
+    if (firstNewEntry === null) return;
+    history.current?.children[firstNewEntry]?.scrollIntoView({ block: "start" });
+  }, [firstNewEntry]);
 
   function send(input: LessonInput, echo?: string) {
+    if (pending) return;
     startTransition(async () => {
-      if (echo) setEntries((old) => [...old, { type: "student", text: echo }]);
-      const result = await sendInput(lesson.session_id, input);
+      const question = entries.findLast((entry) => entry.type === "item");
+      const result = await sendInput(
+        lesson.session_id,
+        input.kind === "answer" && typeof question?.item_id === "string"
+          ? { ...input, item_id: question.item_id }
+          : input,
+      );
       if (!result.ok) {
         setError(result.error);
-        // Take the echo back and return the text, so a retry does not show it twice.
-        if (echo) {
-          setEntries((old) => old.slice(0, -1));
-          setMessage(echo);
-        }
         return;
       }
       setError(undefined);
       setConfidence(null);
+      setMessage("");
+      setReply("");
       setLesson(result.lesson);
-      setEntries((old) => [...old, ...(result.lesson.outbox as Entry[])]);
+      const student = echo ? [{ type: "student", text: echo }] : [];
+      setFirstNewEntry(entries.length + student.length);
+      setEntries((old) => [...old, ...student, ...(result.lesson.outbox as Entry[])]);
     });
   }
 
   function answer(submission: AnswerSubmission) {
-    if (submission.mathjson !== null) send({ kind: "answer", mathjson: submission.mathjson });
+    send({ kind: "answer", mathjson: submission.mathjson ?? "" });
+  }
+
+  function replyToHint() {
+    const words = reply.trim();
+    if (!words) return;
+    if (waiting.has("answer")) {
+      try {
+        const mathjson = englishAnswerToMathJson(words);
+        send({ kind: "answer", mathjson }, words);
+        return;
+      } catch (caught) {
+        if (!(caught instanceof LatexError)) throw caught;
+        if (
+          !/\b(?:help|hint|stuck|confused|understand|unsure)\b|(?:do not|don't|don’t) know|^(?:how|what|why|where)\b/i.test(
+            words,
+          )
+        ) {
+          setError(
+            "Eddy could not read your answer. Try writing the final value, for example 1/2, or choose Give me a hint.",
+          );
+          return;
+        }
+      }
+    }
+    // Working, questions and requests for help continue the hint without recording a guess.
+    send({ kind: "help" }, words);
   }
 
   const ended = lesson.ended !== null && lesson.ended !== undefined;
 
   return (
     <div className="flex flex-col gap-6">
-      <ol className="m-0 flex list-none flex-col gap-4 p-0" aria-label="This lesson so far">
+      <ol
+        ref={history}
+        className="m-0 flex list-none flex-col gap-4 p-0"
+        aria-label="This lesson so far"
+      >
         {entries.map((entry, index) => (
           <li key={index}>
-            <OutboxEntry entry={entry} preferences={preferences} />
+            <OutboxEntry
+              entry={entry}
+              preferences={preferences}
+              fresh={index >= initial.outbox.length}
+            />
           </li>
         ))}
       </ol>
-      <div ref={end} />
       <LiveRegion>
         {pending ? <p className="m-0 text-ink-muted">Eddy is writing</p> : null}
         {error ? (
@@ -236,19 +300,46 @@ export function LessonRunner({
             </div>
           ) : null}
           <div className="flex flex-col gap-3 rounded-card border border-rule p-4">
-            {/* With typed chat off (the desktop app, ADR-0036) a lesson never waits for a
-                message: there is no box to type in, only the hint button. */}
             {waiting.has("message") ? (
               <h2 className="m-0 text-h4">Ask Eddy</h2>
             ) : waiting.has("help") ? (
               <h2 className="m-0 text-h4">Stuck?</h2>
             ) : null}
             {!waiting.has("message") && waiting.has("help") ? (
-              <div>
-                <Button variant="secondary" busy={pending} onClick={() => send({ kind: "help" })}>
-                  Give me a hint
-                </Button>
-              </div>
+              <form
+                className="flex flex-col items-start gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  replyToHint();
+                }}
+              >
+                <label htmlFor="hint-reply" className="font-semibold">
+                  Reply in your own words
+                </label>
+                <p id="hint-reply-help" className="m-0 text-caption text-ink-muted">
+                  {waiting.has("answer")
+                    ? "Give your answer in a sentence, or describe where you got stuck for another hint."
+                    : "Tell Eddy where you got stuck for another hint."}
+                </p>
+                <textarea
+                  id="hint-reply"
+                  disabled={pending}
+                  aria-describedby="hint-reply-help"
+                  value={reply}
+                  onChange={(event) => setReply(event.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  className="min-h-11 w-full rounded-control border border-field-border bg-paper-raised p-3 text-ink"
+                />
+                <div className="flex flex-wrap gap-3">
+                  <Button type="submit" variant="secondary" disabled={!reply.trim()} busy={pending}>
+                    Send reply
+                  </Button>
+                  <Button variant="secondary" busy={pending} onClick={() => send({ kind: "help" })}>
+                    Give me a hint
+                  </Button>
+                </div>
+              </form>
             ) : null}
             {waiting.has("message") ? (
               <form
@@ -257,7 +348,6 @@ export function LessonRunner({
                   event.preventDefault();
                   const value = message.trim();
                   if (!value) return;
-                  setMessage("");
                   send({ kind: "message", text: value }, value);
                 }}
               >
@@ -266,6 +356,7 @@ export function LessonRunner({
                 </label>
                 <textarea
                   id="tutor-message"
+                  disabled={pending}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   maxLength={1000}

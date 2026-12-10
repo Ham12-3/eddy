@@ -1,19 +1,15 @@
-"""Per-student rate limits on tutor messages (SPEC.md section 9.2, step 1), in Redis.
+"""Per-student rate limits on tutor messages (SPEC.md section 9.2, step 1).
 
-Fixed windows: a minute and a day, counted with INCR and expired with EXPIRE, so the limit holds
-across API processes. If Redis cannot be reached the limiter falls back to counting in this
-process: a little looser across processes, but never no limit at all.
+Fixed windows, a minute and a day, counted in the API process. The desktop app runs one API
+process, so the count is exact (ADR-0036).
 """
 
-import logging
+import threading
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Protocol
 
-import redis
-
-logger = logging.getLogger(__name__)
 WINDOWS = (("minute", 60), ("day", 86_400))
 
 
@@ -26,8 +22,14 @@ class MemoryLimiter:
     per_minute: int
     per_day: int
     counts: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def allow(self, key: str, now: float | None = None) -> bool:
+        # The tutor routes run in a thread pool: one count at a time keeps it exact.
+        with self.lock:
+            return self._allow(key, now)
+
+    def _allow(self, key: str, now: float | None) -> bool:
         moment = now if now is not None else time.time()
         current = {f"{name}:{int(moment // seconds)}" for name, seconds in WINDOWS}
         # Only the current windows are kept, so memory stays bounded. A bucket ends with its
@@ -40,41 +42,3 @@ class MemoryLimiter:
             self.counts[bucket] += 1
             allowed = allowed and self.counts[bucket] <= limit
         return allowed
-
-
-@dataclass
-class RedisLimiter:
-    client: redis.Redis
-    per_minute: int
-    per_day: int
-    fallback: MemoryLimiter
-
-    @classmethod
-    def from_url(cls, url: str, per_minute: int, per_day: int) -> "RedisLimiter":
-        client = redis.Redis.from_url(url, socket_timeout=0.5)
-        return cls(client, per_minute, per_day, MemoryLimiter(per_minute, per_day))
-
-    def allow(self, key: str) -> bool:
-        now = time.time()
-        try:
-            pipe = self.client.pipeline()
-            buckets = []
-            for name, seconds in WINDOWS:
-                bucket = f"eddy:tutor:{key}:{name}:{int(now // seconds)}"
-                buckets.append(bucket)
-                pipe.incr(bucket)
-                pipe.expire(bucket, seconds)
-            results = pipe.execute()
-        except redis.RedisError:
-            logger.warning("Redis unavailable: tutor rate limits counted in this process")
-            return self.fallback.allow(key, now)
-        minute, day = int(results[0]), int(results[2])
-        return minute <= self.per_minute and day <= self.per_day
-
-
-def limiter_for(url: str, per_minute: int, per_day: int) -> Limiter:
-    """Redis when there is one. With no URL (the desktop app, one process) the count is kept in
-    this process from the start, with no connection tried and no wait for it to fail."""
-    if not url:
-        return MemoryLimiter(per_minute, per_day)
-    return RedisLimiter.from_url(url, per_minute, per_day)

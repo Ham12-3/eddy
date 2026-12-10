@@ -1103,6 +1103,25 @@ def test_routes_run_a_lesson_for_its_own_student_only(api: tuple[TestClient, Ses
     assert refused.status_code == 409
 
 
+def test_reopening_after_unreadable_answer_or_hint_restores_the_question(seeded: Session) -> None:
+    with client_for(seeded, typed_chat=False) as client:
+        learner = student(seeded)
+        headers = token(str(learner))
+        path = f"/v1/tutor/sessions/{begin(client, learner)}"
+        first = client.post(f"{path}/input", json={"kind": "continue"}, headers=headers).json()
+        original = next(entry for entry in first["outbox"] if entry["type"] == "item")
+        assert client.get(path, headers=headers).json()["outbox"] == first["outbox"]
+        for payload in ({"kind": "answer", "mathjson": "twelve-ish"}, {"kind": "help"}):
+            turn = client.post(f"{path}/input", json=payload, headers=headers).json()
+            assert all(entry["type"] != "item" for entry in turn["outbox"])
+            reopened = client.get(path, headers=headers).json()
+            question, *feedback = reopened["outbox"]
+            assert question == {**original, "turn": question["turn"]}
+            assert "answer" not in question
+            assert feedback == turn["outbox"]
+            assert "answer" in reopened["waiting_for"]
+
+
 def test_with_typed_chat_off_a_lesson_takes_no_free_text_at_all(seeded: Session) -> None:
     """The desktop app (ADR-0036): answers, hints and explanations, and nothing typed to the
     tutor. The page is never offered a message box, and a message sent by hand is refused before
@@ -1284,11 +1303,21 @@ def test_a_maths_core_failure_rolls_the_turn_back(seeded: Session) -> None:
 
 
 def test_the_tutor_waits_for_the_safeguarding_lead_outside_development(seeded: Session) -> None:
+    learner = student(seeded)
+    headers = token(str(learner))
+    with client_for(seeded, environment="development") as preview:
+        lesson = f"/v1/tutor/sessions/{begin(preview, learner)}"
+        saved = preview.get(lesson, headers=headers).json()
     with client_for(seeded, environment="production") as client:
-        refused = client.post(
-            "/v1/tutor/sessions", json={"node": "N1"}, headers=token(str(student(seeded)))
-        )
-        assert refused.status_code == 503
+        for response in (
+            client.post("/v1/tutor/sessions", json={"node": "N1"}, headers=headers),
+            client.get(lesson, headers=headers),
+            client.post(f"{lesson}/input", json={"kind": "continue"}, headers=headers),
+        ):
+            assert response.status_code == 503
+            assert response.json()["detail"] == "The tutor is not available yet."
+    with client_for(seeded, environment="development") as preview:
+        assert preview.get(lesson, headers=headers).json() == saved
 
 
 # The pedagogy suite.

@@ -7,10 +7,10 @@ safeguarding lead. Parents are not told automatically, because a parent may be t
 
 The phrase list (config/safeguarding/tripwires.yaml) and the script below are DRAFTS. They must be
 approved by Eddy's named safeguarding lead before any real student uses the tutor (PLAN.md
-approval gate). `SCRIPT_APPROVED` records that; until it is True the tutor runs only in
-development and test (routes/tutor.py). Events wait in the table for review;
-the alerts job (`eddy_api.jobs.alerts`, run by the worker every 15 minutes) emails the lead an
-alert with ids only and sets `notified_party` (ADR-0032, ADR-0034).
+approval gate). `SCRIPT_APPROVED` records that review. In production the API checks it
+when typed chat is enabled (routes/tutor.py). Events wait in the table for review. Eddy is a desktop
+app and alerts nobody: the record stays on the computer (ADR-0036), and `notified_party` stays
+empty.
 """
 
 import logging
@@ -155,7 +155,7 @@ def record_event(
             f"Tutoring stopped; safeguarding script {SCRIPT_VERSION} shown ({source}). "
             "Awaiting review by the safeguarding lead."
         ),
-        # Set by the alerts job once an alert has really been sent (eddy_api.jobs).
+        # Nobody is alerted (ADR-0036): the alerts job that set this has been removed.
         notified_party=None,
     )
     session.add(event)

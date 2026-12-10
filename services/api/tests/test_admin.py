@@ -12,8 +12,8 @@ from eddy_api.db.models import LlmCall, TutorSession, User
 from eddy_api.db.session import get_session
 from eddy_api.main import create_app
 
-# The account tests' signing key and token helper (tests import each other with importlib).
-from .test_accounts import _PUBLIC_B64, token  # type: ignore[import-not-found]
+# The student-route tests' signing key and token helper (tests import each other with importlib).
+from .test_me import _PUBLIC_B64, token  # type: ignore[import-not-found]
 
 
 @pytest.fixture

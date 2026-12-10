@@ -10,6 +10,7 @@ import {
   type HTMLAttributes,
 } from "react";
 import { SlipIcon } from "./icons";
+import { Button } from "./Button";
 
 // JSX typing for MathLive's <math-field>. It lives here so every app that imports MathField gets it.
 declare module "react" {
@@ -61,6 +62,8 @@ export interface MathFieldProps {
   /** LaTeX. MathJSON for checking arrives with maths-core in M3. */
   value?: string;
   onChange?: (latex: string) => void;
+  /** Enables words and reports the part the pupil has highlighted for marking. */
+  onSelectAnswer?: (latex: string) => void;
   placeholder?: string;
 }
 
@@ -78,11 +81,13 @@ export function MathField({
   error,
   value = "",
   onChange,
+  onSelectAnswer,
   placeholder,
 }: MathFieldProps) {
   const id = useId();
   const field = useRef<MathfieldElement>(null);
   const [ready, setReady] = useState(false);
+  const [textMode, setTextMode] = useState(false);
   const errorId = `${id}-error`;
 
   useEffect(() => {
@@ -109,6 +114,24 @@ export function MathField({
   }, [ready, onChange]);
 
   useEffect(() => {
+    const element = field.current;
+    if (!ready || !element || !onSelectAnswer) return;
+    const sync = () => {
+      setTextMode(element.mode === "text");
+      onSelectAnswer(element.selectionIsCollapsed ? "" : element.getValue(element.selection));
+    };
+    sync();
+    element.addEventListener("mode-change", sync);
+    element.addEventListener("selection-change", sync);
+    element.addEventListener("input", sync);
+    return () => {
+      element.removeEventListener("mode-change", sync);
+      element.removeEventListener("selection-change", sync);
+      element.removeEventListener("input", sync);
+    };
+  }, [ready, onSelectAnswer]);
+
+  useEffect(() => {
     const textbox = field.current?.shadowRoot?.querySelector<HTMLElement>('[part="keyboard-sink"]');
     if (!ready || !textbox) return;
     const description = [hint, error].filter(Boolean).join(" ");
@@ -133,6 +156,34 @@ export function MathField({
           {hint}
         </p>
       ) : null}
+      {onSelectAnswer && (
+        <div role="group" aria-label="Typing mode" className="flex gap-2">
+          {(["math", "text"] as const).map((mode) => {
+            const active = textMode === (mode === "text");
+            return (
+              <Button
+                key={mode}
+                variant={active ? "primary" : "secondary"}
+                aria-pressed={active}
+                disabled={!ready}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  const element = field.current;
+                  if (!element) return;
+                  element.focus();
+                  element.executeCommand(["switchMode", mode]);
+                  // MathLive schedules keyboard focus for the next frame. Accept the first
+                  // keystroke immediately, including when a pupil activates a mode with Tab.
+                  element.shadowRoot?.querySelector<HTMLElement>('[part="keyboard-sink"]')?.focus();
+                  setTextMode(element.mode === "text");
+                }}
+              >
+                {mode === "text" ? "Text" : "Maths"}
+              </Button>
+            );
+          })}
+        </div>
+      )}
       <math-field
         ref={field}
         aria-label={label}

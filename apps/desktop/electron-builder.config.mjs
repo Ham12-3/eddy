@@ -6,9 +6,8 @@
 // rights, and needs no internet then or afterwards.
 
 /**
- * @param {{ preview: boolean }} options A preview runs the API in its development environment,
- *   which opens the tutor before the safeguarding help script is approved (src/main.mjs). So a
- *   build is a preview only when asked for by name, and its set-up program says so in its name.
+ * @param {{ preview: boolean }} options A preview uses the development environment and
+ *   identifies itself in the installer name.
  * @returns {import("electron-builder").Configuration}
  */
 export function configFor({ preview }) {

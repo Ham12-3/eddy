@@ -71,8 +71,10 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByRole("heading", { name: "Before you start: your privacy" })).toBeVisible();
   await expect(page.getByText("On this computer, and nowhere else.")).toBeVisible();
   await expect(page.getByText("Anthropic")).toHaveCount(0);
-  await expect(page.getByText("There is nowhere to type a message.")).toBeVisible();
-  await expect(page.getByText("No AI model runs while you use Eddy")).toBeVisible();
+  await expect(page.getByText(/You can write a reply in English/)).toBeVisible();
+  await expect(
+    page.getByText("It only sees the question and its topic.", { exact: false }),
+  ).toBeVisible();
   await expect(page.getByText("anyone who uses this computer can open your profile")).toBeVisible();
   await check(page, "desktop-privacy", info.project.name);
   await page.getByRole("button", { name: "I have read this" }).click();
@@ -112,7 +114,7 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByRole("button", { name: /send/i })).toHaveCount(0);
   await check(page, "desktop-concern", info.project.name);
   await page.goto(`${LOCAL}/privacy/full`);
-  await expect(page.getByText("Version 0.6.0.")).toBeVisible();
+  await expect(page.getByText("Version 0.7.0.")).toBeVisible();
   await check(page, "desktop-privacy-full", info.project.name);
 
   // A lesson with typed chat off: answers and hints, and nowhere to type a message.
@@ -142,6 +144,20 @@ test("a student makes a profile, locks it with a PIN, switches and deletes it", 
   await expect(page.getByText("That did not work")).toHaveCount(0);
   await expect(page.getByLabel("Your message")).toHaveCount(0);
   await check(page, "desktop-lesson-hint", info.project.name);
+  const checkAnswer = page.getByRole("button", { name: "Check my answer" });
+  if (!(await checkAnswer.isVisible())) {
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await checkAnswer.click();
+  const solution = page.getByRole("region", { name: "Solution" });
+  await expect(solution.getByText("Blank answer counted as incorrect")).toBeVisible();
+  if (info.project.name.includes("reduced-motion")) {
+    await expect(solution.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+    await solution.getByRole("button", { name: "Next step" }).click();
+    await solution.getByRole("button", { name: "Next step" }).click();
+  }
+  await expect(solution.getByText(/Correct answer/)).toBeVisible();
+  await check(page, "desktop-blank-explanation", info.project.name);
 
   // My data is about a profile: no email address, and none of the online-only sections.
   await page.goto(`${LOCAL}/settings/my-data`);

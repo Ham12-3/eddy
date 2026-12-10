@@ -6,7 +6,7 @@
  * PRIVACY_NOTICE_VERSION in src/lib/notices.ts whenever the meaning changes.
  *
  * The desktop app ships with typed chat off: a student answers questions and asks for hints, and
- * never types a message to the tutor. So there is no AI model at work, nothing typed is stored,
+ * can write working in the lesson window. The local hint model reads only curriculum questions,
  * and a lesson is never stopped to show the help message. If typed chat is ever switched on
  * (`typed_chat_enabled` in services/api), these notices must say so first: version 0.3.0 in the
  * git history has the wording for messages, the built-in model and safety notes.
@@ -57,7 +57,8 @@ export function LocalChildPrivacyNotice() {
         </ul>
         <p className="m-0">
           Eddy does not ask for your email, school, address or phone number. You answer maths
-          questions and ask for hints. There is nowhere to type a message.
+          questions and ask for hints. You can write a reply in English. Your words stay in the
+          lesson window. Eddy saves the maths answer and the hints you used.
         </p>
       </Section>
       <Section title="Why">
@@ -66,10 +67,10 @@ export function LocalChildPrivacyNotice() {
           an explanation made for that mistake.
         </p>
       </Section>
-      <Section title="No AI is listening">
+      <Section title="How hints work">
         <p className="m-0">
-          Eddy&apos;s hints and explanations were written in advance. No AI model runs while you use
-          Eddy, and no AI company sees anything you do.
+          When you ask for a hint, a small AI model on this computer chooses a hint for the maths
+          question. It only sees the question and its topic. Your answers stay on this computer.
         </p>
       </Section>
       <Section title="If you are worried about something">
@@ -166,8 +167,8 @@ export function LocalFullPrivacyNotice() {
             explanations you watched, and what Eddy estimates you know.
           </li>
           <li>
-            Lessons: the hints and feedback Eddy showed you. You do not type messages to Eddy, so
-            none are kept.
+            Eddy keeps the hints and feedback it showed you. The words you type in a hint reply
+            disappear when you leave the lesson.
           </li>
           <li>
             A log of important actions (such as making a profile, reading this notice or deleting a
@@ -184,16 +185,15 @@ export function LocalFullPrivacyNotice() {
       </Section>
       <Section title="Who else handles it">
         <p className="m-0">
-          Nobody. Eddy&apos;s hints and explanations were written in advance and are part of the
-          program. No AI model runs while Eddy is in use, and no answer or other data is sent to any
-          company or server.
+          Eddy includes a LiquidAI model that runs on this computer when you ask for a hint. It
+          reads the curriculum question and topic and chooses between written hints. Your answers
+          and profile stay on this computer. LiquidAI receives no data.
         </p>
       </Section>
       <Section title="Safety">
         <p className="m-0">
-          Eddy takes no free text, so it cannot notice that someone is at risk, and it cannot tell
-          anyone anything. Every page shows who to contact (Childline, Shout and 999). Nobody
-          reviews what happens in Eddy.
+          Eddy cannot alert anyone if you need help. Every page shows who to contact (Childline,
+          Shout and 999). Nobody reviews what happens in Eddy.
         </p>
       </Section>
       <Section title="Sharing a computer">
