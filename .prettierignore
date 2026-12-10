@@ -32,3 +32,6 @@ apps/desktop/.cache/
 apps/desktop/dist/
 apps/desktop/release/
 apps/desktop/src/tokens.css
+
+# Hand-spaced markup: Prettier would add spaces between inline elements on the page.
+apps/landing/index.template.html

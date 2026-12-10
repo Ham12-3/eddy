@@ -9,7 +9,14 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   encoding: "utf8",
 })
   .split("\n")
-  .filter((file) => /^(apps|packages|workers)\//.test(file) && !file.includes("/node_modules/"));
+  .filter(
+    (file) =>
+      /^(apps|packages|workers)\//.test(file) &&
+      !file.includes("/node_modules/") &&
+      // The public website is a standalone static page with its own palette and artwork, not a
+      // screen of the app, so the app's token and component rules do not apply to it.
+      !file.startsWith("apps/landing/"),
+  );
 
 const findings = [];
 for (const file of files) {

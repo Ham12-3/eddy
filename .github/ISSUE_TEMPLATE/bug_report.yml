@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Eddy does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. Please do not include a student's name or any other personal details. For a security problem, follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a profile
+        2. Start the lesson on ...
+        3. Answer ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Eddy version
+      description: The installer's name shows it, for example Eddy-Setup-0.1.1.exe. Say "source" if you run from a checkout.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 23H2
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else

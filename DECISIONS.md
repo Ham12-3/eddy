@@ -672,3 +672,20 @@ Status: Accepted (25 and 26 November 2026). The product owner chose a Windows de
     - The worker must run inside the app: the 90-day message purge and the 30-day erasure happen only while it does.
     - A random port, and the under-13 stop, depend on the shell's one shared browser session.
     - Code signing: without a certificate Windows warns of an unknown publisher.
+
+## ADR-0037: Free and open source, downloaded from GitHub
+
+Status: Accepted (9 December 2026). The product owner chose to give Eddy away instead of selling it, with the code under the MIT licence.
+
+- **Context:**
+  - The landing page sold a lifetime licence for the Windows app through a checkout provider. The product owner wants students to download Eddy for free, with no service that costs money to run.
+  - The product owner asked not to build a Mac edition. Eddy stays a Windows desktop app (ADR-0036); the Mac development mode stays for contributors.
+- **Decision:**
+  - **MIT licence** for the code. Anyone may reuse it, including commercially. Third-party parts in the installer keep their own licences, shipped beside them.
+  - **Releases on GitHub.** A version tag builds, installs and tests the installer on clean Windows runners, then attaches it to a GitHub release under its versioned name and as `Eddy-Setup.exe`. The download button points at `releases/latest/download/Eddy-Setup.exe`, so the page never needs changing for a new version.
+  - **The landing page on GitHub Pages**, free for a public repository.
+  - **The existing checkout product is left as it is** on the provider; the landing page no longer links to it.
+- **Consequences:**
+  - The installer is not code-signed, so Windows SmartScreen warns on first run. The page says so and how to continue. Free signing for open source projects (for example the SignPath Foundation) is a later step.
+  - Contributions follow `CONTRIBUTING.md`; the safeguarding wording still changes only with the safeguarding lead's approval.
+  - The privacy notice is unchanged: nothing about where a student's data lives depends on the price.
