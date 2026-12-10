@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.2 (10 December 2026)
+
+The first free release, published on GitHub.
+
 ### The Microsoft Store edition (10 December 2026)
 
 - `pnpm --filter @eddy/desktop dist:store` makes an MSIX package for the Microsoft Store (ADR-0038), with tiles drawn from the Eddy mark (`apps/desktop/store/appx`) and a manifest that keeps profiles in `%LOCALAPPDATA%\Eddy`, so removing the app leaves them, as the privacy notice says.
@@ -14,7 +18,7 @@
 - Eddy is free and open source under the MIT licence (ADR-0037): `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue forms for bugs, maths problems and ideas, and a pull request checklist.
 - The landing page (`apps/landing`) offers a free download instead of a price. Its button fetches `Eddy-Setup.exe` from the newest GitHub release, and a new question explains the SmartScreen warning for an unsigned installer.
 - Pushing a version tag such as `v0.1.2` makes the Windows desktop workflow publish a GitHub release with the tested installer.
-- `.github/workflows/landing.yml` publishes the landing page to GitHub Pages.
+- The landing page stays on Vercel (`eddy-gcse-maths`); the GitHub Pages workflow first planned for it was removed before release.
 
 ### Desktop app, phase 4: the API has no sign-up, parents or email (1 December 2026)
 

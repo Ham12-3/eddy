@@ -683,7 +683,7 @@ Status: Accepted (9 December 2026). The product owner chose to give Eddy away in
 - **Decision:**
   - **MIT licence** for the code. Anyone may reuse it, including commercially. Third-party parts in the installer keep their own licences, shipped beside them.
   - **Releases on GitHub.** A version tag builds, installs and tests the installer on clean Windows runners, then attaches it to a GitHub release under its versioned name and as `Eddy-Setup.exe`. The download button points at `releases/latest/download/Eddy-Setup.exe`, so the page never needs changing for a new version.
-  - **The landing page on GitHub Pages**, free for a public repository.
+  - **The landing page stays on Vercel** (`eddy-gcse-maths.vercel.app`), on the free plan, which now fits as Eddy is not sold. A GitHub Pages workflow was tried and removed before the first release (10 December 2026).
   - **The existing checkout product is left as it is** on the provider; the landing page no longer links to it.
 - **Consequences:**
   - The installer is not code-signed, so Windows SmartScreen warns on first run. The page says so and how to continue. Free signing for open source projects (for example the SignPath Foundation) is a later step.

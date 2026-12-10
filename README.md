@@ -26,7 +26,7 @@ Then open http://localhost:3300 and make a profile. To build the desktop app and
 
 ## Releasing
 
-Set the version in `apps/desktop/package.json`, merge to `master`, then push a matching tag, for example `git tag v0.1.2 && git push origin v0.1.2`. The Windows desktop workflow builds and tests the installer and publishes a GitHub release with `Eddy-Setup-0.1.2.exe` and the same file as `Eddy-Setup.exe`, which the website's download button always fetches. The website itself (`apps/landing`) is published to GitHub Pages by `.github/workflows/landing.yml`.
+Set the version in `apps/desktop/package.json`, merge to `master`, then push a matching tag, for example `git tag v0.1.2 && git push origin v0.1.2`. The Windows desktop workflow builds and tests the installer and publishes a GitHub release with `Eddy-Setup-0.1.2.exe` and the same file as `Eddy-Setup.exe`, which the website's download button always fetches. The website itself (`apps/landing`) is hosted on Vercel as the project `eddy-gcse-maths`: run `node apps/landing/build.mjs`, then `vercel deploy --prod` from `apps/landing/dist`.
 
 ## Counting downloads
 
